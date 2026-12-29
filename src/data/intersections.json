@@ -1,0 +1,129 @@
+{
+  "branchEffects": {
+    "A": ["hint_management", "vitality", "torchlight"],
+    "B": ["difficulty_adjustment", "map_generation", "torchlight"]
+  },
+  "effects": [
+    {
+      "type": "hint_management",
+      "choices": [
+        {
+          "id": "gain_hint",
+          "cryptic": "Touch the glowing rune that whispers of ancient wisdom",
+          "effect": {
+            "type": "hints",
+            "value": 1
+          },
+          "feedback": "A warm light fills your mind. You feel more insightful."
+        },
+        {
+          "id": "lose_hint",
+          "cryptic": "Embrace the shadow that promises hidden shortcuts",
+          "effect": {
+            "type": "hints",
+            "value": -1,
+            "scoreBonus": 100
+          },
+          "feedback": "The shadow takes a fragment of your knowledge and leaves something heavy in your pocket.",
+          "feedbackNoEffect": "The shadow searches your mind for insight and finds none to take."
+        }
+      ]
+    },
+    {
+      "type": "vitality",
+      "choices": [
+        {
+          "id": "gain_life",
+          "cryptic": "Kindle the torch that burns with silver flame",
+          "effect": {
+            "type": "lives",
+            "value": 1
+          },
+          "feedback": "Silver warmth flows through you. You feel restored.",
+          "feedbackNoEffect": "The silver flame flickers, but you are already whole."
+        },
+        {
+          "id": "lose_life",
+          "cryptic": "Drink from the chalice filled with midnight ink",
+          "effect": {
+            "type": "lives",
+            "value": -1,
+            "scoreBonus": 200
+          },
+          "feedback": "The ink burns. Your strength fades, but forbidden knowledge lingers.",
+          "feedbackNoEffect": "The ink tastes of nothing. The labyrinth will not take your last breath."
+        }
+      ]
+    },
+    {
+      "type": "torchlight",
+      "choices": [
+        {
+          "id": "full_torch",
+          "cryptic": "Cup your hands around the flame that nobody lit",
+          "effect": {
+            "type": "torch",
+            "value": 100
+          },
+          "feedback": "The fire climbs into your torch as if it had been waiting for you."
+        },
+        {
+          "id": "see_all",
+          "cryptic": "Breathe out, and let the dark look at you instead",
+          "effect": {
+            "type": "reveal_map",
+            "torch": 20
+          },
+          "feedback": "For one heartbeat you see every wall at once. Your torch shrinks to a glow."
+        }
+      ]
+    },
+    {
+      "type": "difficulty_adjustment",
+      "choices": [
+        {
+          "id": "easier",
+          "cryptic": "Follow the path lined with soft, luminous moss",
+          "effect": {
+            "type": "difficulty",
+            "value": -0.3
+          },
+          "feedback": "The air feels lighter. The questions ahead seem less daunting."
+        },
+        {
+          "id": "harder",
+          "cryptic": "Ascend the stairs carved from obsidian stone",
+          "effect": {
+            "type": "difficulty",
+            "value": 0.4,
+            "scoreBonus": 150
+          },
+          "feedback": "The atmosphere grows heavy. Greater trials await, and greater rewards."
+        }
+      ]
+    },
+    {
+      "type": "map_generation",
+      "choices": [
+        {
+          "id": "new_labyrinth",
+          "cryptic": "Step through the shimmering portal to unknown halls",
+          "effect": {
+            "type": "regenerate_map",
+            "value": true
+          },
+          "feedback": "Reality shifts. The labyrinth reshapes itself around you. The braziers you lit still count."
+        },
+        {
+          "id": "stay",
+          "cryptic": "Trust the familiar corridors you have already walked",
+          "effect": {
+            "type": "torch_add",
+            "value": 30
+          },
+          "feedback": "The path remains steady and known. Your torch burns calmer."
+        }
+      ]
+    }
+  ]
+}

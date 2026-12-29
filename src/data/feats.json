@@ -1,0 +1,74 @@
+{
+  "feats": [
+    {
+      "id": "first_light",
+      "title": "First Light",
+      "text": "Light your first brazier"
+    },
+    {
+      "id": "all_braziers",
+      "title": "Lamplighter",
+      "text": "Light every brazier on one depth"
+    },
+    {
+      "id": "no_hints",
+      "title": "Own Two Eyes",
+      "text": "Finish a depth without a single hint"
+    },
+    {
+      "id": "grade_s",
+      "title": "Untouched",
+      "text": "Earn an S grade"
+    },
+    {
+      "id": "guttering",
+      "title": "By the Last Glow",
+      "text": "Reach an exit with a guttering torch"
+    },
+    {
+      "id": "one_life",
+      "title": "Thin Thread",
+      "text": "Finish a depth with one life left"
+    },
+    {
+      "id": "wordsmith",
+      "title": "Wordsmith",
+      "text": "Solve 10 riddles in one descent"
+    },
+    {
+      "id": "logician",
+      "title": "Logician",
+      "text": "Solve 5 logic grids in one descent"
+    },
+    {
+      "id": "stonemason",
+      "title": "Stonemason",
+      "text": "Mend 5 fire channels in one descent"
+    },
+    {
+      "id": "both_sides",
+      "title": "Both Sides",
+      "text": "Walk both lineages in one descent"
+    },
+    {
+      "id": "ending_hero",
+      "title": "The Door Opens",
+      "text": "Reach the Heart as the hero"
+    },
+    {
+      "id": "ending_villain",
+      "title": "The New Architect",
+      "text": "Reach the Heart as the villain"
+    },
+    {
+      "id": "daily_streak",
+      "title": "Three Nights Running",
+      "text": "Finish the daily labyrinth three days in a row"
+    },
+    {
+      "id": "archivist",
+      "title": "Archivist",
+      "text": "Collect 30 story fragments"
+    }
+  ]
+}
