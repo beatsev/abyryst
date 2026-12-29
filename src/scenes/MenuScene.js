@@ -1,184 +1,110 @@
 import Phaser from 'phaser';
-import { rectangleHitArea, wireButton } from '../systems/ButtonUtils.js';
+import LightView from '../art/LightView.js';
+import { FLAMES } from '../art/palette.js';
+import { createSprites } from '../art/sprites.js';
+import { LOGO, paintTitleWall } from '../art/title.js';
+import { artScale, flicker, screenSize } from './display.js';
 
+/**
+ * The title wall. The very first version let the shadow of the name flicker as
+ * if by torchlight; here the torch is real and the letters cast the shadow.
+ */
 export default class MenuScene extends Phaser.Scene {
   constructor() {
-    super({ key: 'MenuScene' });
+    super('MenuScene');
+  }
+
+  init({ settings }) {
+    this.settings = settings;
+    Object.assign(this, { view: null, flames: null, embers: null });
+    this.events.once('shutdown', () => {
+      this.view?.destroy();
+      this.view = null;
+    });
   }
 
   create() {
-    const { width, height } = this.cameras.main;
-    const compact = width < 520;
-    const centerX = width / 2;
-
-    this.createBackground(width, height);
-
-    const titleY = compact ? height * 0.16 : height * 0.2;
-    this.createTitle(centerX, titleY, compact);
-
-    this.add.text(centerX, titleY + (compact ? 62 : 76), 'LABYRINTH MYSTERY', {
-      fontSize: compact ? '14px' : '18px',
-      fontFamily: 'Arial Black',
-      color: '#62e5bf'
-    }).setOrigin(0.5);
-
-    const saveData = this.loadSaveData();
-    const panelWidth = Math.min(width - 32, 480);
-    const panelHeight = saveData ? 236 : 178;
-    const panelY = Math.min(height * 0.56, titleY + 240);
-
-    this.add.rectangle(centerX + 4, panelY + 7, panelWidth, panelHeight, 0x000000, 0.34);
-    this.add.rectangle(centerX, panelY, panelWidth, panelHeight, 0x0b1020, 0.88)
-      .setStrokeStyle(2, 0x62e5bf, 0.24);
-
-    if (saveData) {
-      this.createButton(centerX, panelY - 64, panelWidth - 48, 54, 'CONTINUE CAMPAIGN', 0x62e5bf, 0x07110e, () => this.continueCampaign(saveData));
-      this.add.text(centerX, panelY - 18, `Level ${saveData.currentLevel}   HP ${saveData.livesRemaining}`, {
-        fontSize: '14px',
-        fontFamily: 'Arial Black',
-        color: '#ffcf5a'
-      }).setOrigin(0.5);
-      this.createButton(centerX, panelY + 46, panelWidth - 48, 50, 'NEW CAMPAIGN', 0x17233a, 0xf5fffb, () => this.startNewCampaign());
-    } else {
-      this.createButton(centerX, panelY - 24, panelWidth - 48, 58, 'START CAMPAIGN', 0x62e5bf, 0x07110e, () => this.startNewCampaign());
-    }
-
-    const highScore = parseInt(localStorage.getItem('abyryst_high_score') || '0');
-    if (highScore > 0) {
-      this.add.text(centerX, panelY + panelHeight / 2 - 42, `HIGH SCORE ${highScore}`, {
-        fontSize: '14px',
-        fontFamily: 'Arial Black',
-        color: '#ffcf5a'
-      }).setOrigin(0.5);
-    }
-
-    this.add.text(centerX, Math.min(height - 74, panelY + panelHeight / 2 + 64), 'Explore shifting corridors. Solve riddles. Survive ten depths.', {
-      fontSize: compact ? '14px' : '15px',
-      fontFamily: 'Arial',
-      color: '#a8b7c7',
-      align: 'center',
-      wordWrap: { width: Math.min(width - 48, 500) }
-    }).setOrigin(0.5);
-
-    this.add.text(16, height - 22, 'v2.0.0', {
-      fontSize: '12px',
-      color: '#58677a',
-      fontFamily: 'Arial Black'
-    }).setOrigin(0, 1);
+    createSprites(this);
+    this.layout();
+    this.cameras.main.fadeIn(900, 7, 10, 18);
   }
 
-  createBackground(width, height) {
-    this.add.rectangle(0, 0, width, height, 0x070a12).setOrigin(0);
+  layout() {
+    const { width, height } = screenSize();
+    this.view?.destroy();
+    this.flames?.forEach(flame => flame.destroy());
+    this.embers?.destroy();
 
-    const g = this.add.graphics();
-    g.fillGradientStyle(0x132942, 0x132942, 0x070a12, 0x070a12, 0.95);
-    g.fillRect(0, 0, width, height);
-    g.fillStyle(0x62e5bf, 0.06);
-    g.fillCircle(width * 0.18, height * 0.18, Math.max(100, width * 0.28));
-    g.fillStyle(0xffc857, 0.045);
-    g.fillCircle(width * 0.84, height * 0.28, Math.max(90, width * 0.22));
+    // On low landscape screens the menu takes the right half (see styles.css)
+    const beside = width > height && window.innerHeight <= 520;
+    const room = beside ? width * 0.52 : width;
+    const fit = Math.min(room / (LOGO.width + 16), (height * 0.3) / LOGO.height);
+    const scale = Math.max(1, Math.min(Math.floor(fit), artScale(6)));
+    const wide = Math.ceil(width / scale) + 1;
+    const high = Math.ceil(height / scale) + 1;
+    this.logo = {
+      x: Math.round((room / scale - LOGO.width) / 2),
+      y: Math.round(high * (beside ? 0.24 : 0.17))
+    };
 
-    g.lineStyle(1, 0x62e5bf, 0.08);
-    const step = Math.max(34, Math.min(54, width / 9));
-    for (let x = -step; x < width + step; x += step) {
-      g.lineBetween(x, 0, x + height * 0.28, height);
-    }
-    for (let y = 0; y < height; y += step) {
-      g.lineBetween(0, y, width, y + width * 0.12);
-    }
-  }
+    this.view = new LightView(this, paintTitleWall(wide, high, this.logo));
+    this.view.skin = 200;
+    this.view.shadows = this.settings.effects === 'high' ? 0.8 : 0;
+    this.view.ambient = [0.1, 0.13, 0.22];
+    this.view.resize(width, height, scale);
 
-  createTitle(x, y, compact) {
-    const fontSize = compact ? '52px' : '72px';
-    const offsets = [
-      { x: 5, y: 6, color: '#000000', alpha: 0.45 },
-      { x: 3, y: 3, color: '#14233a', alpha: 0.78 }
+    this.torches = [
+      { x: this.logo.x + 14, y: this.logo.y + LOGO.height + 25 },
+      { x: this.logo.x + LOGO.width - 14, y: this.logo.y + LOGO.height + 25 }
     ];
-
-    offsets.forEach((shadow) => {
-      this.add.text(x + shadow.x, y + shadow.y, 'ABYRYST', {
-        fontSize,
-        fontFamily: 'Arial Black',
-        color: shadow.color
-      }).setOrigin(0.5).setAlpha(shadow.alpha);
-    });
-
-    const title = this.add.text(x, y, 'ABYRYST', {
-      fontSize,
-      fontFamily: 'Arial Black',
-      color: '#ffffff',
-      stroke: '#62e5bf',
-      strokeThickness: 2
-    }).setOrigin(0.5);
-
-    this.tweens.add({
-      targets: title,
-      alpha: 0.86,
-      duration: 1200,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut'
-    });
-  }
-
-  createButton(x, y, width, height, label, fill, color, onClick) {
-    const button = this.add.container(x, y).setSize(width, height);
-    const bg = this.add.rectangle(0, 0, width, height, fill, 1)
-      .setStrokeStyle(2, 0xffffff, 0.18);
-    const text = this.add.text(0, 0, label, {
-      fontSize: width < 360 ? '16px' : '18px',
-      fontFamily: 'Arial Black',
-      color: Phaser.Display.Color.IntegerToColor(color).rgba
-    }).setOrigin(0.5);
-
-    button.add([bg, text]);
-    const hitArea = rectangleHitArea(width, height, 8);
-    wireButton(this, button, onClick, {
-      bg,
-      hitArea: hitArea.area,
-      hitAreaCallback: hitArea.callback
-    });
-    return button;
-  }
-
-  /**
-   * Load saved campaign data from localStorage.
-   * @returns {Object|null} Save data or null if invalid/missing
-   */
-  loadSaveData() {
-    try {
-      const saveJson = localStorage.getItem('abyryst_campaign_save');
-      if (!saveJson) return null;
-
-      const data = JSON.parse(saveJson);
-      const ageMs = Date.now() - data.timestamp;
-      if (ageMs > 30 * 24 * 60 * 60 * 1000) {
-        localStorage.removeItem('abyryst_campaign_save');
-        return null;
-      }
-
-      return data;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  continueCampaign(saveData) {
-    this.scene.start('GameScene', {
-      resumeCampaign: true,
-      saveData: saveData
+    this.flames = this.torches.flatMap(({ x, y }, i) => [
+      this.add
+        .image(x * scale, (y + 5) * scale, 'stick')
+        .setOrigin(0.5, 0)
+        .setScale(scale * 1.6),
+      this.add
+        .sprite(x * scale, (y + 7) * scale, 'flame-A')
+        .setOrigin(0.5, 1)
+        .setScale(scale)
+        .play({ key: 'flame-A', startFrame: i * 3 })
+    ]);
+    this.embers = this.add.particles(0, 0, 'dot', {
+      emitZone: {
+        type: 'random',
+        source: {
+          getRandomPoint: point => {
+            const torch = Phaser.Utils.Array.GetRandom(this.torches);
+            point.x = (torch.x + Phaser.Math.Between(-3, 3)) * scale;
+            point.y = torch.y * scale;
+          }
+        }
+      },
+      lifespan: { min: 900, max: 2200 },
+      speedY: { min: -26 * scale, max: -10 * scale },
+      speedX: { min: -5 * scale, max: 5 * scale },
+      scale: scale,
+      alpha: { start: 0.9, end: 0 },
+      tint: [0xffd75e, 0xff9a3c, 0xff647a],
+      frequency: this.settings.motion === 'full' ? 130 : 700
     });
   }
 
-  startNewCampaign() {
-    if (this.loadSaveData()) {
-      const confirmed = confirm('This will delete your saved progress. Continue?');
-      if (!confirmed) return;
-      localStorage.removeItem('abyryst_campaign_save');
-    }
-
-    this.scene.start('GameScene', {
-      resumeCampaign: false
-    });
+  update(time) {
+    if (!this.view) return;
+    const lively = this.settings.motion === 'full' ? 1 : 0.2;
+    this.view.setLights(
+      this.torches.map(({ x, y }, i) => {
+        const wobble = flicker(time, i * 7) * lively;
+        return {
+          x: x + wobble * 2.2,
+          y: y - 3 + flicker(time, i * 7 + 3) * 1.6 * lively,
+          radius: 88 + wobble * 6,
+          strength: 1.25 + wobble * 0.16,
+          color: FLAMES.A.light,
+          height: 22
+        };
+      })
+    );
+    this.view.update(0, 0, time);
   }
 }
