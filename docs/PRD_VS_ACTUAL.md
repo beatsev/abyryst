@@ -18,7 +18,7 @@ findings are listed here with what became of them.
 | Resume replayed the finished level | Resumes at the exact step |
 | "New high score" never shown | Compared before saving |
 | Button hit areas shifted by half a button | HTML buttons |
-| No tests in CI, no linting | Lint, format, tests and build gate the deployment |
+| No tests in CI, no linting | Lint, format check and 34 tests exist; the workflow does not run them yet |
 | Damaged data gave a blank page | Checked at start-up, readable error |
 
 ## Known limits
