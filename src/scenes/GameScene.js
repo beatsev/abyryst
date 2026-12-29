@@ -1,672 +1,634 @@
 import Phaser from 'phaser';
-import LabyrinthGenerator from '../systems/Generator.js';
-import GameState from '../systems/GameState.js';
-import TileGraphics from '../systems/TileGraphics.js';
-import StoryManager from '../systems/StoryManager.js';
-import PuzzleManager from '../systems/PuzzleManager.js';
-import SoundManager from '../systems/SoundManager.js';
-import IntersectionManager from '../systems/IntersectionManager.js';
-import CampaignManager from '../systems/CampaignManager.js';
-import { circleHitArea, wireButton } from '../systems/ButtonUtils.js';
+import { CELL, cellCenter, cellsAtPixel, boardSize, paintBoard } from '../art/board.js';
+import LightView from '../art/LightView.js';
+import { FLAMES, MINT, THEMES } from '../art/palette.js';
+import { createSprites, playerFrame } from '../art/sprites.js';
+import LabyrinthGenerator, { DIRECTIONS, keyOf, samePos } from '../systems/Generator.js';
+import { nearestTarget, reachableCells, visibleCells } from '../systems/Visibility.js';
+import { artScale, flicker, screenSize } from './display.js';
 
+const STEP_MS = 165;
+/** Light radius in art pixels for a torch that reaches 1, 2 or 3 cells. */
+const TORCH_RADIUS = [0, 66, 104, 142];
+const BRAZIER_RADIUS = 78;
+const FACING = { N: 'up', S: 'down', E: 'side', W: 'side' };
+
+/**
+ * The labyrinth: shows the state's current depth and moves the player through
+ * it. It knows nothing about puzzles or story; whenever something happens it
+ * calls the hooks given to init().
+ */
 export default class GameScene extends Phaser.Scene {
   constructor() {
-    super({ key: 'GameScene' });
-    this.labyrinth = null;
-    this.playerPos = { x: 0, y: 0 };
-    this.tileSize = 100;
-    this.gameState = new GameState();
-    this.storyManager = null;
-    this.puzzleManager = null;
-    this.soundManager = null;
+    super('GameScene');
   }
 
-  preload() {
-    // Generate procedural tile textures before the scene starts
-    TileGraphics.generate(this);
+  /**
+   * @param {Object} data
+   * @param {GameState} data.state
+   * @param {Object} data.settings
+   * @param {Object} data.hooks - `onStep(pos, tile)`, `onEnter(pos, tile)`,
+   *   `onBlocked()`, `onReady()`
+   */
+  init({ state, settings, hooks }) {
+    this.state = state;
+    this.settings = settings;
+    this.hooks = hooks;
+    this.locked = true;
+    this.walking = false;
+    this.route = [];
+    this.held = null;
+    this.running = null;
+    this.facing = 'S';
+    this.strides = 0;
+    this.mapOpen = false;
+    this.insets = { top: 80, bottom: 200 };
+    this.dip = 0;
+    // Phaser reuses the scene object: forget what belonged to the last depth
+    Object.assign(this, { view: null, motes: null, gate: null, flames: null, trail: [] });
+    this.events.once('shutdown', () => {
+      this.view?.destroy();
+      this.view = null;
+    });
   }
 
-  create(data) {
-    const { width, height } = this.cameras.main;
+  create() {
+    createSprites(this);
+    this.world = this.add.container(0, 0).setDepth(1);
+    this.build();
+    this.bindInput();
+    this.cameras.main.fadeIn(500, 7, 10, 18);
+    this.hooks.onReady();
+  }
 
-    // Generate procedural tile textures (ensure textures are available)
-    // (Removed duplicate generation; now handled in preload)
+  /* ---------------------------------------------------------------- build */
 
-    // Initialize campaign manager
-    this.campaignManager = new CampaignManager();
+  build() {
+    const { labyrinth, theme } = this.state;
+    this.view?.destroy();
+    this.world.removeAll(true);
+    this.trail = [];
+    Object.assign(this, { motes: null, gate: null, flames: null });
+    this.view = new LightView(this, paintBoard(labyrinth, theme), { cellSize: CELL });
+    this.view.ambient = THEMES[theme].ambient;
+    this.board = boardSize(labyrinth);
+    this.prepareFog();
 
-    // Check if resuming or starting new
-    if (data && data.resumeCampaign && data.saveData) {
-      this.resumeFromSave(data.saveData);
-    } else if (data && data.levelConfig) {
-      // Continuing from level summary
-      this.currentLevelConfig = data.levelConfig;
-      this.gameState = data.gameState;
-      this.campaignManager = data.campaignManager;
-    } else {
-      // Starting fresh campaign
-      this.gameState = new GameState();
-      this.gameState.reset();
-      this.gameState.currentLevel = 1;
-      this.gameState.livesRemaining = 3;
-      this.gameState.isCampaignMode = true;
-      this.currentLevelConfig = this.campaignManager.getLevelConfig(1);
+    this.flames = new Map();
+    LabyrinthGenerator.cells(labyrinth).forEach(pos => {
+      if (this.state.tileAt(pos).solved) this.addFlame(pos);
+    });
+
+    const exit = cellCenter(labyrinth.end);
+    this.gateGlow = this.state.sealsLeft > 0 ? 0 : 1;
+    this.gate = this.add.image(exit.x, exit.y + 1, 'gate');
+
+    const { x, y } = cellCenter(this.state.pos);
+    this.shade = this.add.image(0, 7, 'shade');
+    this.body_ = this.add.image(0, 8, 'player', 0).setOrigin(0.5, 1);
+    this.stick = this.add.image(0, 0, 'stick').setOrigin(0.5, 0);
+    this.fire = this.add.sprite(0, 0, 'torch-A').setOrigin(0.5, 1);
+    this.player = this.add.container(x, y, [this.shade, this.stick, this.fire, this.body_]);
+    this.world.add([this.gate, ...this.flames.values(), this.player]);
+    this.torchRadius = TORCH_RADIUS[this.state.radius];
+    this.setLineage(this.state.lineage);
+    this.pose();
+
+    this.motes = this.add.particles(0, 0, 'dot', {
+      x: { min: -60, max: 60 },
+      y: { min: -50, max: 40 },
+      lifespan: 3200,
+      speedY: { min: -5, max: -1 },
+      speedX: { min: -3, max: 3 },
+      alpha: { values: [0, 0.35, 0] },
+      tint: FLAMES[this.state.lineage].ramp[1],
+      frequency: this.settings.motion === 'full' ? 260 : -1
+    });
+    this.sparks = this.add.particles(0, 0, 'dot', {
+      lifespan: { min: 350, max: 900 },
+      speed: { min: 8, max: 44 },
+      angle: { min: 230, max: 310 },
+      gravityY: 26,
+      alpha: { start: 1, end: 0 },
+      emitting: false
+    });
+    this.world.add([this.motes, this.sparks]);
+
+    this.layout();
+    this.drawFog();
+    this.revealAround(this.state.pos, { instant: true });
+    this.snapCamera();
+  }
+
+  /** Lookup from fog texels to the cells they belong to. */
+  prepareFog() {
+    const { labyrinth, explored } = this.state;
+    const { width, height } = this.view.fogSize;
+    const index = cell => cell.y * labyrinth.width + cell.x;
+    this.fogCells = Array.from({ length: width * height }, (_, i) =>
+      cellsAtPixel((i % width) * 4 + 2, Math.floor(i / width) * 4 + 2, labyrinth).map(index)
+    );
+    this.known = new Float32Array(labyrinth.width * labyrinth.height);
+    this.revealing = new Map();
+    explored.forEach(key => {
+      const [x, y] = key.split(',').map(Number);
+      this.known[index({ x, y })] = 1;
+    });
+    this.drawFog();
+  }
+
+  drawFog() {
+    const { known, fogCells } = this;
+    this.view.setFog(i => {
+      let most = 0;
+      for (const cell of fogCells[i]) if (known[cell] > most) most = known[cell];
+      return most;
+    });
+    // Nothing on a hidden tile may show through
+    const { width, end } = this.state.labyrinth;
+    const visible = cell => known[cell.y * width + cell.x] > 0.5;
+    this.gate?.setVisible(this.gateGlow < 1 && visible(end));
+    this.flames?.forEach(flame => flame.setVisible(visible(flame.cell)));
+  }
+
+  addFlame(pos) {
+    const { x, y } = cellCenter(pos);
+    const key = `flame-${this.state.lineage}`;
+    const flame = this.add
+      .sprite(x + 0.5, y - 1, key)
+      .setOrigin(0.5, 1)
+      .play({ key, startFrame: (pos.x * 3 + pos.y) % 8 });
+    flame.cell = pos;
+    this.flames.set(keyOf(pos), flame);
+    return flame;
+  }
+
+  layout() {
+    const { width, height } = screenSize();
+    const { innerWidth, innerHeight } = window;
+    const free = innerHeight - this.insets.top - this.insets.bottom;
+    // About five cells across on a phone, more on larger screens
+    const wanted = Phaser.Math.Clamp(Math.min(innerWidth / 162, free / 170), 2, 4);
+    this.closeScale = artScale(wanted);
+    const whole = Math.min(
+      (width * 0.96) / this.board.width,
+      ((free / innerHeight) * height * 0.98) / this.board.height
+    );
+    this.artScale = this.mapOpen ? Math.min(this.closeScale, whole) : this.closeScale;
+    this.view.resize(width, height, this.artScale);
+    this.view.shadows = this.settings.effects === 'high' ? 1 : 0;
+    this.world.setScale(this.artScale);
+  }
+
+  /** Space covered by the interface, in CSS pixels. */
+  setInsets(insets) {
+    this.insets = insets;
+    if (this.view) {
+      this.layout();
+      this.snapCamera();
     }
-
-    // Initialize managers
-    this.storyManager = new StoryManager(this.gameState);
-    this.puzzleManager = new PuzzleManager(this.gameState);
-    this.soundManager = new SoundManager(this);
-    this.intersectionManager = new IntersectionManager(this.gameState);
-
-    // Launch UI overlay
-    this.scene.launch('UIOverlay', {
-      gameState: this.gameState,
-      soundManager: this.soundManager
-    });
-
-    this.createSceneBackdrop();
-
-    // Generate labyrinth with level-specific grid size
-    const { width: gridW, height: gridH } = this.currentLevelConfig.gridSize;
-    this.labyrinth = LabyrinthGenerator.generate(gridW, gridH);
-
-    // Reset hints to level config
-    this.gameState.hintsRemaining = this.currentLevelConfig.hintsAllowed;
-
-    // Calculate tile size for responsive grid
-    this.calculateTileSize();
-
-    // Find start position
-    this.playerPos = { ...this.labyrinth.start };
-
-    // Mark start tile as visited
-    this.gameState.markTileVisited(this.playerPos.x, this.playerPos.y);
-
-    // Render labyrinth
-    this.renderLabyrinth();
-
-    // Render player
-    this.playerGlow = this.add.circle(0, 0, Math.max(14, this.tileSize * 0.28), 0xff647a, 0.22).setDepth(20);
-    this.player = this.add.image(0, 0, 'player-sprite').setDepth(21);
-    this.updatePlayerPosition();
-
-    // Setup touch controls
-    this.setupTouchControls();
-
-    // Optional: Keep keyboard support for desktop
-    this.cursors = this.input.keyboard.createCursorKeys();
-
-    // Movement cooldown
-    this.canMove = true;
-
-    // Swipe detection
-    this.swipeStartX = 0;
-    this.swipeStartY = 0;
-    this.swipeMinDistance = 50;
-    this.swipeActive = false;
-
-    // Show intro story
-    const introStory = this.storyManager.getNextStory('start');
-    if (introStory) {
-      this.scene.pause();
-      this.scene.launch('StoryScene', {
-        storyCard: introStory,
-        nextScene: 'GameScene',
-        soundManager: this.soundManager
-      });
-    }
   }
 
-
-  createSceneBackdrop() {
-    const { width, height } = this.cameras.main;
-    this.add.rectangle(0, 0, width, height, 0x070a12).setOrigin(0);
-
-    const glow = this.add.graphics();
-    glow.fillGradientStyle(0x16304a, 0x16304a, 0x070a12, 0x070a12, 0.75);
-    glow.fillRect(0, 0, width, Math.max(180, height * 0.34));
-    glow.fillStyle(0x62e5bf, 0.055);
-    glow.fillCircle(width * 0.18, height * 0.18, Math.max(90, width * 0.24));
-    glow.fillStyle(0xffc857, 0.04);
-    glow.fillCircle(width * 0.86, height * 0.12, Math.max(80, width * 0.2));
+  applySettings(settings) {
+    this.settings = settings;
+    this.view.shadows = settings.effects === 'high' ? 1 : 0;
+    this.motes.frequency = settings.motion === 'full' ? 260 : -1;
   }
 
-  createMoveButton(x, y, size, label, onClick) {
-    const button = this.add.container(x, y).setSize(size, size).setDepth(41);
-    const bg = this.add.circle(0, 0, size / 2, 0x17233a, 0.9)
-      .setStrokeStyle(2, 0x62e5bf, 0.55);
-    const text = this.add.text(0, 0, label, {
-      fontSize: `${Math.floor(size * 0.44)}px`,
-      fontFamily: 'Arial Black',
-      color: '#f5fffb'
-    }).setOrigin(0.5);
-
-    button.add([bg, text]);
-
-    const hitArea = circleHitArea(size / 2, Math.max(8, size * 0.12));
-    wireButton(this, button, onClick, {
-      bg,
-      hitArea: hitArea.area,
-      hitAreaCallback: hitArea.callback,
-      hoverAlpha: 1,
-      activateOn: 'down'
-    });
-
-    button.on('pointerover', () => bg.setFillStyle(0x254467, 0.96));
-    button.on('pointerout', () => bg.setFillStyle(0x17233a, 0.9));
-    button.on('pointerdown', () => {
-      bg.setFillStyle(0x62e5bf, 0.75);
-      this.time.delayedCall(90, () => bg.setFillStyle(0x17233a, 0.9));
-    });
-
-    return button;
+  setMap(open) {
+    if (open === this.mapOpen) return;
+    this.mapOpen = open;
+    this.layout();
+    this.snapCamera();
+    if (this.settings.motion === 'full') this.cameras.main.fadeIn(180, 7, 10, 18);
   }
 
-  setupTouchControls() {
-    const { width, height } = this.cameras.main;
-    const buttonSize = Math.max(58, Math.min(76, width * 0.16));
-    const gap = Math.max(10, Math.min(16, width * 0.025));
-    const bottomY = height - buttonSize - Math.max(18, height * 0.025);
-    const centerX = width / 2;
+  /* ---------------------------------------------------------------- input */
 
-    this.add.rectangle(centerX, bottomY, buttonSize * 3 + gap * 2 + 28, buttonSize * 2 + gap + 24, 0x070a12, 0.58)
-      .setStrokeStyle(1, 0x62e5bf, 0.22)
-      .setDepth(40);
-
-    this.createMoveButton(centerX, bottomY - buttonSize / 2 - gap / 2, buttonSize, '▲', () => this.tryMove(0, -1));
-    this.createMoveButton(centerX, bottomY + buttonSize / 2 + gap / 2, buttonSize, '▼', () => this.tryMove(0, 1));
-    this.createMoveButton(centerX - buttonSize - gap, bottomY + buttonSize / 2 + gap / 2, buttonSize, '◄', () => this.tryMove(-1, 0));
-    this.createMoveButton(centerX + buttonSize + gap, bottomY + buttonSize / 2 + gap / 2, buttonSize, '►', () => this.tryMove(1, 0));
-
-    // Swipe detection
-    this.input.on('pointerdown', (pointer, currentlyOver = []) => {
-      if (currentlyOver.some(target => target.isUiButton)) {
-        this.swipeActive = false;
-        return;
-      }
-
-      this.swipeStartX = pointer.x;
-      this.swipeStartY = pointer.y;
-      this.swipeActive = true;
-    });
-
-    this.input.on('pointerup', (pointer) => {
-      if (!this.swipeActive) return;
-      this.swipeActive = false;
-
-      const deltaX = pointer.x - this.swipeStartX;
-      const deltaY = pointer.y - this.swipeStartY;
-      const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
-
-      if (distance >= this.swipeMinDistance) {
-        // Determine swipe direction
-        if (Math.abs(deltaX) > Math.abs(deltaY)) {
-          // Horizontal swipe
-          this.tryMove(deltaX > 0 ? 1 : -1, 0);
-        } else {
-          // Vertical swipe
-          this.tryMove(0, deltaY > 0 ? 1 : -1);
-        }
-      }
-    });
-  }
-
-  tryMove(dx, dy) {
-    if (!this.canMove) return;
-
-    const newPos = {
-      x: this.playerPos.x + dx,
-      y: this.playerPos.y + dy
+  bindInput() {
+    const keys = {
+      UP: 'N',
+      DOWN: 'S',
+      LEFT: 'W',
+      RIGHT: 'E',
+      W: 'N',
+      S: 'S',
+      A: 'W',
+      D: 'E'
     };
-
-    if (this.isValidMove(newPos)) {
-      this.playerPos = newPos;
-      this.updatePlayerPosition();
-
-      // Play movement sound
-      this.soundManager.playMove();
-
-      // Track visited tile
-      this.gameState.markTileVisited(newPos.x, newPos.y);
-      this.renderLabyrinth();
-      this.updatePlayerPosition();
-
-      // Handle special tile events (puzzles, intersections)
-      this.handleTileEntry(newPos);
-
-      this.checkWinCondition();
-
-      // Movement cooldown
-      this.canMove = false;
-      this.time.delayedCall(130, () => { this.canMove = true; });
-    }
-  }
-
-  update() {
-    if (!this.canMove) return;
-
-    // Optional: Keep keyboard support for desktop
-    if (this.cursors.up.isDown) {
-      this.tryMove(0, -1);
-    } else if (this.cursors.down.isDown) {
-      this.tryMove(0, 1);
-    } else if (this.cursors.left.isDown) {
-      this.tryMove(-1, 0);
-    } else if (this.cursors.right.isDown) {
-      this.tryMove(1, 0);
-    }
-  }
-
-  renderLabyrinth() {
-    // Clear existing graphics if any
-    if (this.labyrinthContainer) {
-      this.labyrinthContainer.destroy();
-    }
-
-    this.labyrinthContainer = this.add.container(0, 0);
-
-    const { width, height } = this.cameras.main;
-    const gridWidth = this.labyrinth.width * this.tileSize;
-    const gridHeight = this.labyrinth.height * this.tileSize;
-    const offsetX = (width - gridWidth) / 2;
-    const offsetY = Math.max(86, (height - gridHeight) / 2 - 18);
-
-    const boardPad = Math.max(8, this.tileSize * 0.12);
-    const boardShadow = this.add.rectangle(width / 2 + 4, offsetY + gridHeight / 2 + 6, gridWidth + boardPad * 2, gridHeight + boardPad * 2, 0x000000, 0.32);
-    const boardBg = this.add.rectangle(width / 2, offsetY + gridHeight / 2, gridWidth + boardPad * 2, gridHeight + boardPad * 2, 0x0b1020, 0.92)
-      .setStrokeStyle(2, 0x62e5bf, 0.22);
-    this.labyrinthContainer.add([boardShadow, boardBg]);
-
-    this.labyrinth.grid.forEach((row, y) => {
-      row.forEach((tile, x) => {
-        const posX = offsetX + x * this.tileSize;
-        const posY = offsetY + y * this.tileSize;
-
-        let textureKey = 'tile-empty';
-        if (tile.type !== 'empty') {
-          // Calculate bitmask for connections
-          let mask = 0;
-          if (tile.connections.N) mask += 1;
-          if (tile.connections.E) mask += 2;
-          if (tile.connections.S) mask += 4;
-          if (tile.connections.W) mask += 8;
-          textureKey = `tile-${mask}`;
-        }
-
-        // Create tile sprite
-        const sprite = this.add.image(
-          posX + this.tileSize / 2,
-          posY + this.tileSize / 2,
-          textureKey
-        );
-        sprite.setDisplaySize(this.tileSize, this.tileSize);
-        this.labyrinthContainer.add(sprite);
-
-        if (tile.type !== 'empty' && !this.gameState.visitedTiles.includes(`${x},${y}`)) {
-          const veil = this.add.rectangle(
-            posX + this.tileSize / 2,
-            posY + this.tileSize / 2,
-            this.tileSize * 0.96,
-            this.tileSize * 0.96,
-            0x05070d,
-            0.22
-          );
-          this.labyrinthContainer.add(veil);
-        }
-
-        if (tile.type !== 'empty') {
-          // Mark start/end
-          if (x === this.labyrinth.start.x && y === this.labyrinth.start.y) {
-            const startMarker = this.add.image(
-              posX + this.tileSize / 2,
-              posY + this.tileSize / 2,
-              'marker-start'
-            ).setDisplaySize(this.tileSize, this.tileSize);
-            this.labyrinthContainer.add(startMarker);
-          }
-          
-          if (x === this.labyrinth.end.x && y === this.labyrinth.end.y) {
-            const endMarker = this.add.image(
-              posX + this.tileSize / 2,
-              posY + this.tileSize / 2,
-              'marker-end'
-            ).setDisplaySize(this.tileSize, this.tileSize);
-            this.labyrinthContainer.add(endMarker);
-          }
-
-          // Mark puzzle tiles
-          if (tile.type === 'puzzle') {
-            const puzzleMarker = this.add.image(
-              posX + this.tileSize / 2,
-              posY + this.tileSize / 2,
-              'marker-puzzle'
-            ).setDisplaySize(this.tileSize * 0.6, this.tileSize * 0.6);
-            this.labyrinthContainer.add(puzzleMarker);
-          }
-
-          // Mark intersection tiles
-          if (tile.type === 'intersection') {
-            const intersectionMarker = this.add.image(
-              posX + this.tileSize / 2,
-              posY + this.tileSize / 2,
-              'marker-intersection'
-            ).setDisplaySize(this.tileSize * 0.6, this.tileSize * 0.6);
-            this.labyrinthContainer.add(intersectionMarker);
-          }
-        }
-      });
+    Object.entries(keys).forEach(([name, dir]) => {
+      const key = this.input.keyboard.addKey(name, false);
+      key.on('down', () => this.press(dir));
+      key.on('up', () => this.release(dir));
     });
-  }
-
-  updatePlayerPosition() {
-    const { width, height } = this.cameras.main;
-    const gridWidth = this.labyrinth.width * this.tileSize;
-    const gridHeight = this.labyrinth.height * this.tileSize;
-    const offsetX = (width - gridWidth) / 2;
-    const offsetY = Math.max(86, (height - gridHeight) / 2 - 18);
-    const x = offsetX + this.playerPos.x * this.tileSize + this.tileSize / 2;
-    const y = offsetY + this.playerPos.y * this.tileSize + this.tileSize / 2;
-
-    if (this.playerGlow) {
-      this.playerGlow.setPosition(x, y).setRadius(Math.max(14, this.tileSize * 0.31));
-    }
-    this.player.setPosition(x, y);
-    this.player.setDisplaySize(this.tileSize * 0.68, this.tileSize * 0.68);
-  }
-
-  isValidMove(pos) {
-    if (pos.x < 0 || pos.x >= this.labyrinth.width || pos.y < 0 || pos.y >= this.labyrinth.height) {
-      return false;
-    }
-
-    const currentTile = this.labyrinth.grid[this.playerPos.y][this.playerPos.x];
-    const targetTile = this.labyrinth.grid[pos.y][pos.x];
-
-    if (targetTile.type === 'empty') return false;
-
-    // Check if there's a connection
-    const dx = pos.x - this.playerPos.x;
-    const dy = pos.y - this.playerPos.y;
-
-    if (dx === 1 && currentTile.connections.E) return true;
-    if (dx === -1 && currentTile.connections.W) return true;
-    if (dy === 1 && currentTile.connections.S) return true;
-    if (dy === -1 && currentTile.connections.N) return true;
-
-    return false;
-  }
-
-  checkWinCondition() {
-    if (this.playerPos.x === this.labyrinth.end.x && this.playerPos.y === this.labyrinth.end.y) {
-      this.soundManager.playWin();
-
-      // Calculate level stats
-      const levelTime = this.gameState.getLevelElapsedTime();
-      this.gameState.levelStats.timeElapsed = levelTime;
-      this.gameState.levelStats.levelScore = this.gameState.score - this.gameState.campaignStats.totalScore;
-
-      // Update campaign stats
-      this.gameState.campaignStats.levelsCompleted++;
-      this.gameState.campaignStats.totalScore = this.gameState.score;
-      this.gameState.campaignStats.totalPuzzlesSolved += this.gameState.levelStats.puzzlesSolved;
-      this.gameState.campaignStats.totalPuzzlesFailed += this.gameState.levelStats.puzzlesFailed;
-      this.gameState.campaignStats.totalTime += levelTime;
-
-      if (this.gameState.currentLevel === 10) {
-        this.handleCampaignComplete();
+    ['SPACE', 'ENTER'].forEach(name =>
+      this.input.keyboard.addKey(name, false).on('down', () => this.interact())
+    );
+    this.input.on('pointerdown', pointer => {
+      this.swipe = { x: pointer.x, y: pointer.y };
+    });
+    this.input.on('pointerup', pointer => {
+      if (!this.swipe) return;
+      const dx = pointer.x - this.swipe.x;
+      const dy = pointer.y - this.swipe.y;
+      this.swipe = null;
+      if (Math.hypot(dx, dy) < 26 * (screenSize().width / window.innerWidth)) {
+        this.walkTo(this.cellAt(pointer));
       } else {
-        this.handleLevelComplete();
+        this.run(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'E' : 'W') : dy > 0 ? 'S' : 'N');
       }
-    }
-  }
-
-  /**
-   * Handle level completion (levels 1-9)
-   */
-  handleLevelComplete() {
-    this.scene.pause();
-    this.scene.launch('LevelSummaryScene', {
-      gameState: this.gameState,
-      soundManager: this.soundManager,
-      campaignManager: this.campaignManager
     });
   }
 
-  /**
-   * Handle campaign completion (level 10)
-   */
-  handleCampaignComplete() {
-    this.scene.pause();
+  /** Hold to keep walking; a short press is a single step. */
+  press(dir) {
+    this.held = dir;
+    this.route = [];
+    this.running = null;
+    if (!this.walking) this.step(dir);
+  }
 
-    // Save high score
-    const currentScore = this.gameState.score;
-    const highScore = parseInt(localStorage.getItem('abyryst_high_score') || '0');
-    if (currentScore > highScore) {
-      localStorage.setItem('abyryst_high_score', currentScore.toString());
+  release(dir) {
+    if (!dir || this.held === dir) this.held = null;
+  }
+
+  /** Follow the corridor until there is something to decide or to see. */
+  run(dir) {
+    this.route = [];
+    this.held = null;
+    this.running = dir;
+    if (!this.walking) this.step(dir);
+  }
+
+  /** Speak again to whatever the player is standing on. */
+  interact() {
+    const { pos } = this.state;
+    if (this.locked || this.walking || !this.isEvent(pos)) return;
+    this.hooks.onEnter(pos, this.state.tileAt(pos));
+  }
+
+  walkTo(cell) {
+    if (this.locked || !cell || !this.state.explored.has(keyOf(cell))) return;
+    if (samePos(cell, this.state.pos)) {
+      this.interact();
+      return;
     }
+    const path = LabyrinthGenerator.findShortestPath(
+      this.state.labyrinth.grid,
+      this.state.pos,
+      cell,
+      pos => this.state.explored.has(keyOf(pos)) && !this.isEvent(pos)
+    );
+    this.running = null;
+    this.route = path.slice(1);
+    if (!this.walking) this.followRoute();
+  }
 
-    this.scene.launch('VictoryScene', {
-      gameState: this.gameState,
-      soundManager: this.soundManager
+  followRoute() {
+    const next = this.route.shift();
+    if (!next) return;
+    const { x, y } = this.state.pos;
+    const dir = Object.keys(DIRECTIONS).find(
+      d => DIRECTIONS[d].dx === next.x - x && DIRECTIONS[d].dy === next.y - y
+    );
+    if (dir) this.step(dir);
+    else this.route = [];
+  }
+
+  cellAt(pointer) {
+    const x = (pointer.x - this.world.x) / this.artScale - 12 - 10;
+    const y = (pointer.y - this.world.y) / this.artScale - 12 - 14;
+    const cell = { x: Math.floor((x + 5) / CELL), y: Math.floor((y + 9) / CELL) };
+    return this.state.tileAt(cell) ? cell : null;
+  }
+
+  setLocked(locked) {
+    this.locked = locked;
+    if (locked) {
+      this.held = null;
+      this.running = null;
+      this.route = [];
+    }
+  }
+
+  /* ------------------------------------------------------------- movement */
+
+  isEvent(pos) {
+    const tile = this.state.tileAt(pos);
+    return (
+      (tile.type === 'puzzle' && !tile.solved) ||
+      (tile.type === 'intersection' && !tile.resolved) ||
+      samePos(pos, this.state.labyrinth.end)
+    );
+  }
+
+  step(dir) {
+    if (this.locked || this.walking) return;
+    this.facing = dir;
+    const { pos } = this.state;
+    if (!this.state.tileAt(pos).connections[dir]) {
+      this.pose();
+      this.running = null;
+      this.route = [];
+      if (this.held) this.bump(dir);
+      return;
+    }
+    const target = { x: pos.x + DIRECTIONS[dir].dx, y: pos.y + DIRECTIONS[dir].dy };
+    this.walking = true;
+    const { x, y } = cellCenter(target);
+    this.strides++;
+    this.tweens.add({
+      targets: this.player,
+      x,
+      y,
+      duration: STEP_MS,
+      ease: 'Linear',
+      onUpdate: tween => this.pose(tween.progress < 0.5 ? this.strides * 2 - 1 : 0),
+      onComplete: () => this.arrive(target)
+    });
+    this.state.step(target, { drain: !this.settings.calm });
+    this.revealAround(target);
+    this.hooks.onStep(target, this.state.tileAt(target));
+  }
+
+  bump(dir) {
+    if (this.walking || this.settings.motion !== 'full') return;
+    const { dx, dy } = DIRECTIONS[dir];
+    this.walking = true;
+    this.hooks.onBlocked();
+    this.tweens.add({
+      targets: this.player,
+      x: this.player.x + dx * 3,
+      y: this.player.y + dy * 3,
+      duration: 70,
+      yoyo: true,
+      onComplete: () => (this.walking = false)
     });
   }
 
-  /**
-   * Handle tile entry - check for puzzles, intersections, etc.
-   * @param {Object} pos - Tile position {x, y}
-   */
-  handleTileEntry(pos) {
-    const tile = this.labyrinth.grid[pos.y][pos.x];
+  arrive(pos) {
+    this.walking = false;
+    this.pose();
+    if (this.isEvent(pos)) {
+      const { held } = this;
+      this.running = null;
+      this.route = [];
+      this.hooks.onEnter(pos, this.state.tileAt(pos));
+      if (this.locked) return;
+      this.held = held;
+    }
+    if (this.route.length > 0) this.followRoute();
+    else if (this.held) this.step(this.held);
+    else if (this.running) this.continueRun(pos);
+  }
 
-    if (tile.type === 'puzzle' && !this.gameState.solvedPuzzles.includes(tile.puzzleId)) {
-      // Show story before puzzle
-      const story = this.storyManager.getNextStory('puzzle');
-      if (story) {
-        this.scene.pause();
-        this.scene.launch('StoryScene', {
-          storyCard: story,
-          nextScene: 'GameScene',
-          soundManager: this.soundManager,
-          nextSceneData: {
-            launchPuzzle: true,
-            puzzleId: tile.puzzleId,
-            playerPos: pos
-          }
-        });
-      } else {
-        // No story, launch puzzle directly
-        this.launchPuzzle(tile.puzzleId, pos);
+  continueRun(pos) {
+    const { connections } = this.state.tileAt(pos);
+    const back = DIRECTIONS[this.running].opposite;
+    const ways = Object.keys(connections).filter(d => connections[d] && d !== back);
+    if (ways.length !== 1) {
+      this.running = null;
+      return;
+    }
+    this.running = ways[0];
+    this.step(ways[0]);
+  }
+
+  pose(step = 0) {
+    const look = FACING[this.facing];
+    const flip = this.facing === 'W';
+    this.body_.setFrame(playerFrame(look, step)).setFlipX(flip);
+    // The torch hand: in front when seen from the side, hidden behind the back
+    const hand = { down: [6, -1], up: [-6, -2], side: [flip ? -6 : 6, -1] }[look];
+    this.stick.setPosition(hand[0], hand[1] - 3);
+    this.fire.setPosition(hand[0], hand[1] - 1);
+    const behind = look === 'up';
+    this.player.moveTo(this.body_, behind ? 3 : 1);
+  }
+
+  /* ---------------------------------------------------------------- light */
+
+  setLineage(lineage) {
+    this.fire.play(`torch-${lineage}`);
+    this.motes?.setParticleTint(FLAMES[lineage].ramp[1]);
+    this.flames.forEach(flame => flame.play({ key: `flame-${lineage}`, startFrame: 2 }));
+  }
+
+  /** Turn over the tiles the torch can see from `pos`. */
+  revealAround(pos, { instant = false } = {}) {
+    this.reveal(visibleCells(this.state.labyrinth, pos, this.state.radius), pos, instant);
+  }
+
+  /** @returns {number} How many tiles were turned over */
+  reveal(cells, origin, instant = false) {
+    const { width } = this.state.labyrinth;
+    const fresh = this.state.explore(cells);
+    fresh.forEach(cell => {
+      const index = cell.y * width + cell.x;
+      const distance = Math.abs(cell.x - origin.x) + Math.abs(cell.y - origin.y);
+      if (instant) this.known[index] = 1;
+      else this.revealing.set(index, -distance * 70);
+    });
+    if (instant && fresh.length > 0) this.drawFog();
+    return fresh.length;
+  }
+
+  revealAll() {
+    return this.reveal(LabyrinthGenerator.cells(this.state.labyrinth), this.state.pos);
+  }
+
+  /** A brazier catches fire: light, sparks, and the way to go. */
+  lightBrazier(pos) {
+    const flame = this.addFlame(pos).setScale(0);
+    this.world.addAt(flame, 1);
+    this.tweens.add({ targets: flame, scale: 1, duration: 420, ease: 'Back.Out' });
+    const { x, y } = cellCenter(pos);
+    this.burst(x, y - 6, 26);
+    this.reveal(reachableCells(this.state.labyrinth, pos, 2), pos);
+    this.showWay(pos);
+    if (this.state.sealsLeft === 0) this.openGate();
+  }
+
+  burst(x, y, count) {
+    this.sparks.setParticleTint(Phaser.Utils.Array.GetRandom(FLAMES[this.state.lineage].ramp));
+    this.sparks.emitParticleAt(x, y, this.settings.motion === 'full' ? count : 4);
+  }
+
+  /**
+   * "The solution shows the way": marks on the floor lead toward the next cold
+   * brazier, or to the exit once the gate is open.
+   */
+  showWay(from) {
+    const { labyrinth, sealsLeft } = this.state;
+    const goals =
+      sealsLeft > 0
+        ? LabyrinthGenerator.cells(labyrinth).filter(pos => {
+            const tile = this.state.tileAt(pos);
+            return tile.type === 'puzzle' && !tile.solved;
+          })
+        : [labyrinth.end];
+    this.trail.forEach(mark => mark.destroy());
+    this.trail = [];
+    const way = nearestTarget(labyrinth, from, goals)?.path.slice(1) ?? [];
+    const reach = sealsLeft > 0 ? 4 : way.length;
+    way.slice(0, reach).forEach((cell, i) => {
+      const { x, y } = cellCenter(cell);
+      const mark = this.add
+        .image(x, y + 3, 'mark')
+        .setTint(MINT)
+        .setAlpha(0);
+      this.world.addAt(mark, 0);
+      this.trail.push(mark);
+      this.tweens.add({ targets: mark, alpha: 0.95, duration: 260, delay: 350 + i * 110 });
+      this.time.delayedCall(350 + i * 110, () => this.reveal([cell], cell));
+    });
+  }
+
+  openGate() {
+    if (this.gateGlow > 0) return;
+    this.tweens.add({
+      targets: this.gate,
+      y: this.gate.y - 9,
+      alpha: 0,
+      duration: 900,
+      ease: 'Cubic.In'
+    });
+    this.tweens.add({ targets: this, gateGlow: 1, duration: 1400 });
+  }
+
+  /** The torch shrinks for a moment, the ground trembles. */
+  gutter() {
+    this.dip = 1;
+    this.tweens.add({ targets: this, dip: 0, duration: 1300, ease: 'Cubic.Out' });
+    if (this.settings.motion === 'full') this.cameras.main.shake(220, 0.006);
+  }
+
+  /** The labyrinth reshapes: everything goes dark, then a new board lies there. */
+  async shift() {
+    const { main } = this.cameras;
+    await new Promise(done => {
+      main.fadeOut(450, 7, 10, 18);
+      main.once('camerafadeoutcomplete', done);
+    });
+    this.state.shiftLabyrinth();
+    this.build();
+    main.fadeIn(700, 7, 10, 18);
+  }
+
+  /* --------------------------------------------------------------- update */
+
+  target() {
+    const { width, height } = screenSize();
+    const ratio = height / window.innerHeight;
+    const s = this.artScale;
+    const top = this.insets.top * ratio;
+    const bottom = this.insets.bottom * ratio;
+    const along = (wanted, size, view) =>
+      size <= view
+        ? (size - view) / 2
+        : Phaser.Math.Clamp(wanted - view / 2, -CELL * 0.4, size - view + CELL * 0.4);
+    const x = along(this.player.x, this.board.width, width / s);
+    const y = along(this.player.y - 4, this.board.height, (height - top - bottom) / s) - top / s;
+    return { x, y };
+  }
+
+  snapCamera() {
+    this.eye = this.target();
+    this.place(0);
+  }
+
+  place(time) {
+    this.view.update(this.eye.x, this.eye.y, time);
+    this.world.setPosition(
+      -Math.round(this.eye.x * this.artScale),
+      -Math.round(this.eye.y * this.artScale)
+    );
+  }
+
+  update(time, delta) {
+    if (!this.view) return;
+    this.updateFog(delta);
+    this.updateLights(time, delta);
+
+    const goal = this.target();
+    const ease = 1 - Math.exp(-delta / (this.settings.motion === 'full' ? 170 : 60));
+    this.eye.x += (goal.x - this.eye.x) * ease;
+    this.eye.y += (goal.y - this.eye.y) * ease;
+    this.place(time);
+
+    this.motes.setPosition(this.player.x, this.player.y);
+    this.trail.forEach((mark, i) => mark.setScale(0.85 + 0.15 * Math.sin(time * 0.004 - i * 0.7)));
+  }
+
+  updateFog(delta) {
+    if (this.revealing.size === 0) return;
+    this.revealing.forEach((age, index) => {
+      const next = age + delta;
+      this.known[index] = Phaser.Math.Clamp(next / 380, 0, 1);
+      if (next >= 380) this.revealing.delete(index);
+      else this.revealing.set(index, next);
+    });
+    this.drawFog();
+  }
+
+  updateLights(time, delta) {
+    const lively = this.settings.motion === 'full' ? 1 : 0.25;
+    const flame = FLAMES[this.state.lineage].light;
+    const wanted = this.mapOpen ? 190 : TORCH_RADIUS[this.state.radius];
+    this.torchRadius += (wanted - this.torchRadius) * (1 - Math.exp(-delta / 350));
+    const fuel = this.state.torch / this.state.config.torch.max;
+    const unrest = lively * (1 + (1 - fuel) * 1.6);
+    const hand = this.fire;
+    const lights = [
+      {
+        x: this.player.x + hand.x * 0.5 + flicker(time) * unrest,
+        y: this.player.y - 5 + flicker(time, 9) * 0.7 * unrest,
+        radius: this.torchRadius * (1 + flicker(time, 4) * 0.035 * unrest) * (1 - this.dip * 0.55),
+        strength: (1.95 + flicker(time, 2) * 0.13 * unrest) * (1 - this.dip * 0.5),
+        color: flame,
+        height: 15
       }
-    } else if (tile.type === 'intersection') {
-      this.handleIntersection(pos);
-    }
-  }
-
-  /**
-   * Launch a puzzle scene
-   * @param {string} puzzleId - Puzzle identifier
-   * @param {Object} pos - Player position
-   */
-  launchPuzzle(puzzleId, pos) {
-    // Launch RiddlePuzzleScene with puzzle data
-    this.scene.pause();
-    this.scene.launch('RiddlePuzzleScene', {
-      puzzleId: puzzleId,
-      playerPos: pos,
-      puzzleManager: this.puzzleManager,
-      gameState: this.gameState,
-      soundManager: this.soundManager
-    });
-  }
-
-  /**
-   * Handle intersection tile - present mystery choices
-   * @param {Object} pos - Tile position
-   */
-  handleIntersection(pos) {
-    // Generate random mystery choices
-    const choiceData = this.intersectionManager.generateIntersectionChoices();
-
-    // Get intersection story
-    const story = this.storyManager.getNextStory('intersection');
-
-    if (story) {
-      this.scene.pause();
-      this.scene.launch('StoryScene', {
-        storyCard: story,
-        nextScene: 'GameScene',
-        soundManager: this.soundManager,
-        choiceData: choiceData // Pass choices to StoryScene
+    ];
+    const { labyrinth } = this.state;
+    if (this.gateGlow > 0) {
+      const { x, y } = cellCenter(labyrinth.end);
+      lights.push({
+        x,
+        y: y + 2,
+        radius: 58,
+        strength: this.gateGlow * (0.95 + 0.12 * Math.sin(time * 0.0022)),
+        color: [0.4, 0.95, 0.75],
+        height: 10
       });
     }
-  }
-
-  /**
-   * Apply intersection choice effect
-   * @param {string} intersectionId - Unique intersection ID
-   * @param {Object} choice - The chosen option
-   */
-  applyIntersectionChoice(intersectionId, choice) {
-    // Apply effect and get feedback
-    const feedback = this.intersectionManager.applyChoiceEffect(choice, this);
-
-    // Record choice
-    this.gameState.recordIntersectionChoice(intersectionId, choice);
-
-    // Toggle lineage (keep existing behavior)
-    const newLineage = this.gameState.currentLineage === 'A' ? 'B' : 'A';
-    this.storyManager.switchLineage(newLineage);
-
-    // Show feedback overlay
-    if (feedback) {
-      this.showFeedbackMessage(feedback);
-    }
-  }
-
-  /**
-   * Show feedback message overlay
-   * @param {string} message - Feedback text to display
-   */
-  showFeedbackMessage(message) {
-    const { width, height } = this.cameras.main;
-
-    const feedbackBg = this.add.rectangle(width / 2, height / 2, 400, 100, 0x000000)
-      .setAlpha(0.9).setDepth(1000);
-
-    const feedbackText = this.add.text(width / 2, height / 2, message, {
-      fontSize: '18px',
-      color: '#4ecca3',
-      align: 'center',
-      wordWrap: { width: 360 }
-    }).setOrigin(0.5).setDepth(1001);
-
-    // Fade out after 3 seconds
-    this.time.delayedCall(3000, () => {
-      this.tweens.add({
-        targets: [feedbackBg, feedbackText],
-        alpha: 0,
-        duration: 500,
-        onComplete: () => {
-          feedbackBg.destroy();
-          feedbackText.destroy();
-        }
+    this.flames.forEach(({ cell }) => {
+      const { x, y } = cellCenter(cell);
+      const seed = cell.x * 13 + cell.y * 7;
+      lights.push({
+        x: x + flicker(time, seed) * lively,
+        y: y - 9,
+        radius: BRAZIER_RADIUS + flicker(time, seed + 1) * 3 * lively,
+        strength: 1.35 + flicker(time, seed + 2) * 0.12 * lively,
+        color: flame,
+        height: 13
       });
     });
-  }
-
-  /**
-   * Regenerate labyrinth while preserving player progress
-   */
-  regenerateLabyrinth() {
-    // Store current state to preserve
-    const preservedState = {
-      score: this.gameState.score,
-      startTime: this.gameState.startTime,
-      hintsRemaining: this.gameState.hintsRemaining,
-      currentLineage: this.gameState.currentLineage,
-      solvedPuzzles: [...this.gameState.solvedPuzzles],
-      difficultyMultiplier: this.gameState.difficultyMultiplier,
-      storyTone: this.gameState.storyTone,
-      intersectionChoices: [...this.gameState.intersectionChoices]
-    };
-
-    // Clear existing labyrinth graphics
-    if (this.labyrinthContainer) {
-      this.labyrinthContainer.destroy();
-    }
-
-    // Destroy and recreate player sprite
-    if (this.player) {
-      this.player.destroy();
-    }
-    if (this.playerGlow) {
-      this.playerGlow.destroy();
-    }
-
-    // Generate new labyrinth with current level's grid size
-    const { width: gridW, height: gridH } = this.currentLevelConfig.gridSize;
-    this.labyrinth = LabyrinthGenerator.generate(gridW, gridH);
-
-    // Reset player to start
-    this.playerPos = { ...this.labyrinth.start };
-
-    // Restore preserved state
-    Object.assign(this.gameState, preservedState);
-    this.gameState.visitedTiles = [];
-    this.gameState.markTileVisited(this.playerPos.x, this.playerPos.y);
-
-    // Re-render labyrinth
-    this.renderLabyrinth();
-
-    // Re-render player
-    this.playerGlow = this.add.circle(0, 0, Math.max(14, this.tileSize * 0.28), 0xff647a, 0.22).setDepth(20);
-    this.player = this.add.image(0, 0, 'player-sprite').setDepth(21);
-    this.updatePlayerPosition();
-  }
-
-  /**
-   * Resume campaign from saved data
-   * @param {Object} saveData - Saved campaign data
-   */
-  resumeFromSave(saveData) {
-    this.gameState = new GameState();
-    this.gameState.currentLevel = saveData.currentLevel;
-    this.gameState.livesRemaining = saveData.livesRemaining;
-    this.gameState.campaignStats = saveData.campaignStats;
-    this.gameState.score = saveData.campaignStats.totalScore;
-    this.gameState.isCampaignMode = true;
-
-    this.currentLevelConfig = this.campaignManager.getLevelConfig(saveData.currentLevel);
-  }
-
-  /**
-   * Calculate tile size for responsive grid
-   */
-  calculateTileSize() {
-    const { width, height } = this.cameras.main;
-    const { width: gridW, height: gridH } = this.currentLevelConfig.gridSize;
-
-    const sidePadding = Math.max(24, Math.min(72, width * 0.08));
-    const topReserve = 92;
-    const bottomReserve = Math.max(176, Math.min(230, height * 0.28));
-    const maxTileSizeX = (width - sidePadding * 2) / gridW;
-    const maxTileSizeY = (height - topReserve - bottomReserve) / gridH;
-
-    this.tileSize = Math.floor(Math.max(34, Math.min(96, maxTileSizeX, maxTileSizeY)));
-  }
-
-  /**
-   * Save campaign progress to localStorage
-   */
-  saveProgress() {
-    const saveData = {
-      currentLevel: this.gameState.currentLevel,
-      livesRemaining: this.gameState.livesRemaining,
-      campaignStats: this.gameState.campaignStats,
-      timestamp: Date.now()
-    };
-
-    localStorage.setItem('abyryst_campaign_save', JSON.stringify(saveData));
+    LabyrinthGenerator.cells(labyrinth).forEach(cell => {
+      const tile = this.state.tileAt(cell);
+      if (tile.type !== 'intersection' || tile.resolved) return;
+      if (!this.state.explored.has(keyOf(cell))) return;
+      const { x, y } = cellCenter(cell);
+      lights.push({
+        x,
+        y,
+        radius: 34,
+        strength: 0.7 + 0.15 * Math.sin(time * 0.002 + cell.x),
+        color: tile.storyBranch === 'A' ? [0.45, 0.8, 1] : [0.8, 0.45, 1],
+        height: 9
+      });
+    });
+    const near = light => Math.hypot(light.x - this.player.x, light.y - this.player.y);
+    const [torch, ...rest] = lights;
+    this.view.setLights([torch, ...rest.sort((a, b) => near(a) - near(b))]);
   }
 }
