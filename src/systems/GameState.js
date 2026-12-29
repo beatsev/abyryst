@@ -1,236 +1,239 @@
 /**
- * Game State Management
- * Centralized state for score, timer, hints, and puzzle tracking
+ * State of one descent (campaign or daily labyrinth), including everything
+ * needed to continue in the middle of a depth.
  */
+import campaign from '../data/campaignLevels.json' with { type: 'json' };
+import LabyrinthGenerator, { keyOf } from './Generator.js';
+import { createRandomSeed, deriveSeed, normalizeSeed } from './Random.js';
+import { torchRadius } from './Visibility.js';
+
+const SAVE_VERSION = 3;
+
+const emptyStats = () => ({
+  solved: 0,
+  failed: 0,
+  hintsUsed: 0,
+  seconds: 0,
+  steps: 0,
+  scoreAtStart: 0
+});
 
 export default class GameState {
-  constructor() {
-    this.reset();
+  constructor(config = campaign) {
+    this.config = config;
+    this.labyrinth = null;
   }
 
-  /**
-   * Reset game state to initial values
-   */
-  reset() {
+  get levelConfig() {
+    return this.mode === 'daily' ? this.config.daily : this.config.levels[this.level - 1];
+  }
+
+  get totalLevels() {
+    return this.mode === 'daily' ? 1 : this.config.levels.length;
+  }
+
+  get isFinalLevel() {
+    return this.level >= this.totalLevels;
+  }
+
+  get radius() {
+    return torchRadius(this.torch, this.config.torch.tiers);
+  }
+
+  get sealsLeft() {
+    return Math.max(0, this.levelConfig.seals - this.lit);
+  }
+
+  /** Theme name of the current depth (the daily labyrinth picks one by seed). */
+  get theme() {
+    const { themes, theme } = this.levelConfig;
+    return themes ? themes[this.seed % themes.length] : theme;
+  }
+
+  /** @param {Object} [options] `{ seed, mode, date }` */
+  startRun({ seed, mode = 'campaign', date = null } = {}) {
+    this.mode = mode;
+    this.date = date;
+    this.seed = normalizeSeed(seed ?? createRandomSeed());
+    this.level = 1;
+    this.lives = this.config.startingLives;
+    this.maxLives = this.config.startingLives;
     this.score = 0;
-    this.startTime = Date.now();
-    this.hintsRemaining = 3;
-    this.currentLineage = 'A'; // Hero's Quest by default
-    this.visitedTiles = [];
-    this.solvedPuzzles = [];
-
-    // NEW: Intersection effect tracking
-    this.difficultyMultiplier = 1.0; // 1.0 = normal, <1.0 = easier, >1.0 = harder
-    this.storyTone = 'neutral'; // 'neutral', 'dark', or 'bright'
-    this.intersectionChoices = []; // Track choices: [{intersectionId, choiceId, effect}]
-
-    // Campaign mode tracking
-    this.currentLevel = 1;
-    this.livesRemaining = 3;
-    this.levelStartTime = Date.now();
-    this.levelStats = {
-      puzzlesSolved: 0,
-      puzzlesFailed: 0,
-      timeElapsed: 0,
-      hintsUsed: 0,
-      levelScore: 0
-    };
-    this.campaignStats = {
-      totalScore: 0,
-      levelsCompleted: 0,
-      totalPuzzlesSolved: 0,
-      totalPuzzlesFailed: 0,
-      totalTime: 0
-    };
-    this.isCampaignMode = true;
+    this.lineage = 'A';
+    this.lineagesWalked = ['A'];
+    this.seenPuzzles = [];
+    this.shownCards = [];
+    this.solvedByType = { riddle: 0, logic: 0, rotation: 0 };
+    this.totals = { solved: 0, failed: 0, seconds: 0, levels: 0 };
+    this.startLevel();
   }
 
-  /**
-   * Get elapsed time in seconds
-   * @returns {number} Elapsed seconds
-   */
-  getElapsedTime() {
-    return Math.floor((Date.now() - this.startTime) / 1000);
+  startLevel() {
+    const { levelConfig: config } = this;
+    this.levelSeed = deriveSeed(this.seed, this.mode, this.level);
+    this.shifts = 0;
+    this.lit = 0;
+    this.hints = config.hintsAllowed;
+    this.difficulty = this.clampDifficulty(config.difficultyMultiplier);
+    this.torch = this.config.torch.max;
+    this.stats = { ...emptyStats(), scoreAtStart: this.score };
+    this.buildLabyrinth();
   }
 
-  /**
-   * Format elapsed time as MM:SS
-   * @returns {string} Formatted time string
-   */
-  formatTime() {
-    const seconds = this.getElapsedTime();
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  buildLabyrinth() {
+    const { gridSize, puzzleCount, braid } = this.levelConfig;
+    this.labyrinth = LabyrinthGenerator.generate(gridSize.width, gridSize.height, {
+      seed: this.shifts === 0 ? this.levelSeed : deriveSeed(this.levelSeed, 'shift', this.shifts),
+      puzzleCount,
+      braid
+    });
+    this.pos = { ...this.labyrinth.start };
+    this.explored = new Set();
   }
 
-  /**
-   * Add points to score
-   * @param {number} points - Points to add
-   */
-  addScore(points) {
-    this.score += points;
+  /** The labyrinth reshapes itself; braziers already lit keep counting. */
+  shiftLabyrinth() {
+    this.shifts++;
+    this.buildLabyrinth();
   }
 
-  /**
-   * Use a hint (decrements hint count)
-   * @returns {boolean} True if hint was available
-   */
-  useHint() {
-    if (this.hintsRemaining > 0) {
-      this.hintsRemaining--;
-      this.levelStats.hintsUsed++;
-      return true;
-    }
-    return false;
+  tileAt(pos) {
+    return this.labyrinth.grid[pos.y]?.[pos.x];
   }
 
-  /**
-   * Mark a tile as visited
-   * @param {number} x - Tile x coordinate
-   * @param {number} y - Tile y coordinate
-   */
-  markTileVisited(x, y) {
-    const key = `${x},${y}`;
-    if (!this.visitedTiles.includes(key)) {
-      this.visitedTiles.push(key);
-    }
+  explore(cells) {
+    const fresh = cells.filter(cell => !this.explored.has(keyOf(cell)));
+    fresh.forEach(cell => this.explored.add(keyOf(cell)));
+    return fresh;
   }
 
-  /**
-   * Mark a puzzle as solved and add score
-   * @param {string} puzzleId - Puzzle identifier
-   */
-  markPuzzleSolved(puzzleId) {
-    if (!this.solvedPuzzles.includes(puzzleId)) {
-      this.solvedPuzzles.push(puzzleId);
-      this.addScore(100); // Base score per puzzle
-    }
+  step(pos, { drain = true } = {}) {
+    this.pos = { ...pos };
+    this.stats.steps++;
+    if (drain) this.torch = Math.max(0, this.torch - this.levelConfig.torchPerStep);
   }
 
-  /**
-   * Switch narrative lineage
-   * @param {string} lineage - New lineage ('A' or 'B')
-   */
-  switchLineage(lineage) {
-    this.currentLineage = lineage;
+  refuel(amount = this.config.torch.refuel) {
+    this.torch = Math.min(this.config.torch.max, this.torch + amount);
   }
 
-  /**
-   * Adjust difficulty multiplier (for intersection effects)
-   * @param {number} delta - Change in difficulty (-0.3 to +0.4)
-   */
+  clampDifficulty(value) {
+    const { min, max } = this.config.difficulty;
+    return Math.max(min, Math.min(max, value));
+  }
+
+  /** Applies to braziers the player has not opened yet, until the depth ends. */
   adjustDifficulty(delta) {
-    this.difficultyMultiplier = Math.max(0.5, Math.min(2.0, this.difficultyMultiplier + delta));
+    this.difficulty = this.clampDifficulty(this.difficulty + delta);
   }
 
-  /**
-   * Set story tone (for intersection effects)
-   * @param {string} tone - 'dark', 'bright', or 'neutral'
-   */
-  setStoryTone(tone) {
-    this.storyTone = tone;
+  followLineage(lineage) {
+    this.lineage = lineage;
+    if (!this.lineagesWalked.includes(lineage)) this.lineagesWalked.push(lineage);
   }
 
-  /**
-   * Add hint (can exceed initial limit via intersection choices)
-   */
-  addHint() {
-    this.hintsRemaining++;
+  useHint() {
+    if (this.hints <= 0) return false;
+    this.hints--;
+    this.stats.hintsUsed++;
+    return true;
   }
 
-  /**
-   * Remove hint (can go to zero)
-   */
-  removeHint() {
-    this.hintsRemaining = Math.max(0, this.hintsRemaining - 1);
+  /** @returns {boolean} True if that was the last life */
+  loseLife() {
+    this.lives = Math.max(0, this.lives - 1);
+    this.stats.failed++;
+    return this.lives === 0;
   }
 
-  /**
-   * Record intersection choice
-   * @param {string} intersectionId - Unique ID for this intersection
-   * @param {Object} choice - Choice object with id and effect
-   */
-  recordIntersectionChoice(intersectionId, choice) {
-    this.intersectionChoices.push({
-      intersectionId,
-      choiceId: choice.id,
-      effect: choice.effect,
-      timestamp: Date.now()
+  /** Light a brazier. @returns {number} Points earned */
+  solvePuzzle(tile, type, hintsUsed = 0, hintCount = 3) {
+    const { puzzleSolved, unusedHintBonus } = this.config.scoring;
+    const points = puzzleSolved + Math.max(0, hintCount - hintsUsed) * unusedHintBonus;
+    tile.solved = true;
+    this.lit++;
+    this.stats.solved++;
+    this.solvedByType[type]++;
+    this.score += points;
+    this.refuel();
+    return points;
+  }
+
+  puzzleTiles() {
+    return this.labyrinth.grid.flat().filter(tile => tile.type === 'puzzle');
+  }
+
+  /** Close the depth: bonus, grade and totals. @returns {Object} Summary */
+  finishLevel() {
+    const { stats, totals } = this;
+    const allLit = this.puzzleTiles().every(tile => tile.solved);
+    const bonus = allLit ? this.config.scoring.allBraziersBonus : 0;
+    this.score += bonus;
+    totals.solved += stats.solved;
+    totals.failed += stats.failed;
+    totals.seconds += stats.seconds;
+    totals.levels++;
+    return {
+      ...stats,
+      seconds: Math.floor(stats.seconds),
+      allLit,
+      bonus,
+      grade: this.grade(),
+      earned: this.score - stats.scoreAtStart
+    };
+  }
+
+  grade() {
+    const { failed, hintsUsed, seconds } = this.stats;
+    return this.config.grades.find(
+      g =>
+        failed <= (g.maxFails ?? Infinity) &&
+        hintsUsed <= (g.maxHints ?? Infinity) &&
+        seconds <= (g.maxSeconds ?? Infinity)
+    ).grade;
+  }
+
+  nextLevel() {
+    this.level++;
+    this.startLevel();
+  }
+
+  toSave() {
+    const tiles = {};
+    this.labyrinth.grid.forEach((row, y) =>
+      row.forEach((tile, x) => {
+        const { puzzleId, solved, resolved, story } = tile;
+        if (puzzleId || solved || resolved)
+          tiles[`${x},${y}`] = { puzzleId, solved, resolved, story };
+      })
+    );
+    const { config: _c, labyrinth: _l, explored, ...rest } = this;
+    return structuredClone({
+      ...rest,
+      version: SAVE_VERSION,
+      savedAt: Date.now(),
+      explored: [...explored],
+      tiles
     });
   }
 
-  /**
-   * Decrement life on puzzle failure
-   * @returns {boolean} True if game over (lives = 0)
-   */
-  loseLife() {
-    this.livesRemaining = Math.max(0, this.livesRemaining - 1);
-    this.levelStats.puzzlesFailed++;
-    return this.livesRemaining === 0;
-  }
-
-  /**
-   * Record successful puzzle solve for level stats
-   */
-  recordPuzzleSuccess() {
-    this.levelStats.puzzlesSolved++;
-  }
-
-  /**
-   * Advance to next level
-   */
-  advanceLevel() {
-    this.currentLevel++;
-    this.levelStartTime = Date.now();
-    this.levelStats = {
-      puzzlesSolved: 0,
-      puzzlesFailed: 0,
-      timeElapsed: 0,
-      hintsUsed: 0,
-      levelScore: 0
-    };
-  }
-
-  /**
-   * Calculate level completion grade (S/A/B/C/D)
-   * @returns {string} Grade letter
-   */
-  calculateGrade() {
-    const { puzzlesFailed, hintsUsed, timeElapsed } = this.levelStats;
-
-    // Perfect: All puzzles, no fails, no hints, fast time
-    if (puzzlesFailed === 0 && hintsUsed === 0 && timeElapsed < 600) return 'S';
-
-    // Great: Few fails, minimal hints
-    if (puzzlesFailed <= 1 && hintsUsed <= 2) return 'A';
-
-    // Good: Some mistakes
-    if (puzzlesFailed <= 3 && hintsUsed <= 5) return 'B';
-
-    // Okay: Many mistakes
-    if (puzzlesFailed <= 5) return 'C';
-
-    // Poor: Struggling
-    return 'D';
-  }
-
-  /**
-   * Get elapsed time for current level only
-   * @returns {number} Elapsed seconds
-   */
-  getLevelElapsedTime() {
-    return Math.floor((Date.now() - this.levelStartTime) / 1000);
-  }
-
-  /**
-   * Format level time as MM:SS
-   * @returns {string} Formatted time string
-   */
-  formatLevelTime() {
-    const seconds = this.getLevelElapsedTime();
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  /** @returns {GameState|null} Restored state, or null if the save is unusable */
+  static fromSave(save, config = campaign) {
+    if (save?.version !== SAVE_VERSION) return null;
+    const { version: _v, savedAt: _s, explored, tiles, ...rest } = structuredClone(save);
+    const state = new GameState(config);
+    Object.assign(state, rest);
+    const { pos } = rest;
+    if (!(state.level >= 1 && state.level <= state.totalLevels) || !(state.lives > 0)) return null;
+    state.buildLabyrinth();
+    if (!state.tileAt(pos)) return null;
+    state.pos = pos;
+    state.explored = new Set(explored);
+    for (const [key, data] of Object.entries(tiles)) {
+      const [x, y] = key.split(',').map(Number);
+      const tile = state.tileAt({ x, y });
+      if (tile) Object.assign(tile, data);
+    }
+    return state;
   }
 }

@@ -1,352 +1,194 @@
 /**
  * Labyrinth Generator
- * Creates procedurally generated labyrinths using recursive backtracking
+ * Seeded recursive backtracking (every cell is walkable), optionally "braided":
+ * some dead ends are opened into loops so that the dark offers real choices.
+ *
+ * The generator decides the layout only. Which puzzle a brazier holds is
+ * chosen when the player first reaches it (see PuzzleSelector).
  */
+import { createRandomSeed, createRng, normalizeSeed } from './Random.js';
+
+export const DIRECTIONS = {
+  N: { dx: 0, dy: -1, opposite: 'S' },
+  E: { dx: 1, dy: 0, opposite: 'W' },
+  S: { dx: 0, dy: 1, opposite: 'N' },
+  W: { dx: -1, dy: 0, opposite: 'E' }
+};
+
+/** Puzzle tiles never exceed this share of the non-endpoint tiles. */
+const MAX_PUZZLE_RATIO = 0.4;
+
+export const keyOf = pos => `${pos.x},${pos.y}`;
+export const samePos = (a, b) => a.x === b.x && a.y === b.y;
 
 export default class LabyrinthGenerator {
   /**
-   * Generate a labyrinth
-   * @param {number} width - Grid width
-   * @param {number} height - Grid height
-   * @returns {Object} Labyrinth data structure
+   * @param {number} width
+   * @param {number} height
+   * @param {Object} [options] seed, puzzleCount, intersectionCount, braid (0-1)
+   * @returns {Object} `{ width, height, grid, start, end, seed }`
    */
-  static generate(width, height) {
-    // Initialize empty grid
-    const grid = Array(height).fill(null).map(() =>
-      Array(width).fill(null).map(() => ({
-        type: 'empty',
-        connections: { N: false, S: false, E: false, W: false },
-        visited: false
+  static generate(width, height, options = {}) {
+    const { puzzleCount = 6, intersectionCount = 2, braid = 0 } = options;
+    const seed = normalizeSeed(options.seed ?? createRandomSeed());
+    const rng = createRng(seed);
+
+    const grid = Array.from({ length: height }, () =>
+      Array.from({ length: width }, () => ({
+        type: 'path',
+        connections: { N: false, S: false, E: false, W: false }
       }))
     );
-
-    // Set start (top-left) and end (bottom-right)
-    const start = { x: 0, y: 0 };
-    const end = { x: width - 1, y: height - 1 };
-
-    // Generate maze using recursive backtracking
-    const stack = [start];
-    grid[start.y][start.x].type = 'path';
-    grid[start.y][start.x].visited = true;
-
-    while (stack.length > 0) {
-      const current = stack[stack.length - 1];
-      const neighbors = this.getUnvisitedNeighbors(current, grid, width, height);
-
-      if (neighbors.length > 0) {
-        // Choose random neighbor
-        const next = neighbors[Math.floor(Math.random() * neighbors.length)];
-
-        // Mark as path
-        grid[next.y][next.x].type = 'path';
-        grid[next.y][next.x].visited = true;
-
-        // Connect current to next
-        this.connect(grid, current, next);
-
-        stack.push(next);
-      } else {
-        stack.pop();
-      }
-    }
-
-    // Post-process tiles to assign puzzle and intersection types
-    this.postProcessTiles(grid, width, height, start, end);
-
-    // Guarantee at least one puzzle on critical path
-    this.guaranteePuzzleOnPath(grid, width, height, start, end);
-
-    return {
+    const labyrinth = {
       width,
       height,
       grid,
-      start,
-      end,
-      seed: Date.now()
+      start: { x: 0, y: 0 },
+      end: { x: width - 1, y: height - 1 },
+      seed
     };
+
+    this.carve(labyrinth, rng);
+    this.braid(labyrinth, rng, braid);
+    this.placeIntersections(labyrinth, rng, intersectionCount);
+    this.placePuzzles(labyrinth, rng, puzzleCount);
+    return labyrinth;
   }
 
-  /**
-   * Post-process tiles to assign puzzle and intersection types
-   * @param {Array} grid - The generated grid
-   * @param {number} width - Grid width
-   * @param {number} height - Grid height
-   * @param {Object} start - Start position
-   * @param {Object} end - End position
-   */
-  static postProcessTiles(grid, width, height, start, end) {
-    // Collect all path tiles (excluding start and end)
-    const pathTiles = [];
-    const intersectionCandidates = [];
+  static carve({ grid, start }, rng) {
+    const visited = new Set([keyOf(start)]);
+    const stack = [start];
+    while (stack.length > 0) {
+      const current = stack[stack.length - 1];
+      const options = this.neighbours(grid, current).filter(n => !visited.has(keyOf(n.pos)));
+      if (options.length === 0) {
+        stack.pop();
+        continue;
+      }
+      const { pos, dir } = rng.pick(options);
+      this.connect(grid, current, dir);
+      visited.add(keyOf(pos));
+      stack.push(pos);
+    }
+  }
 
-    grid.forEach((row, y) => {
-      row.forEach((tile, x) => {
-        if (tile.type === 'path' &&
-            !(x === start.x && y === start.y) &&
-            !(x === end.x && y === end.y)) {
-          const pos = { x, y, tile };
-          pathTiles.push(pos);
+  /** Open a share of the dead ends (never start or exit) into loops. */
+  static braid(labyrinth, rng, ratio) {
+    if (ratio <= 0) return;
+    const { grid } = labyrinth;
+    for (const pos of rng.shuffle(this.cells(labyrinth))) {
+      if (this.isEndpoint(labyrinth, pos) || this.degree(grid[pos.y][pos.x]) !== 1) continue;
+      if (!rng.chance(ratio)) continue;
+      const closed = this.neighbours(grid, pos).filter(
+        n => !grid[pos.y][pos.x].connections[n.dir] && !this.isEndpoint(labyrinth, n.pos)
+      );
+      if (closed.length > 0) this.connect(grid, pos, rng.pick(closed).dir);
+    }
+  }
 
-          if (this.isChoiceTile(tile)) {
-            intersectionCandidates.push(pos);
-          }
-        }
+  /** Crossings only on real junctions (3+ exits), kept apart when possible. */
+  static placeIntersections(labyrinth, rng, count) {
+    const { grid } = labyrinth;
+    const junctions = rng.shuffle(
+      this.cells(labyrinth).filter(
+        pos => !this.isEndpoint(labyrinth, pos) && this.degree(grid[pos.y][pos.x]) >= 3
+      )
+    );
+    const chosen = [];
+    const distance = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+    for (const minDistance of [3, 0]) {
+      for (const pos of junctions) {
+        if (chosen.length >= count) break;
+        if (chosen.includes(pos) || chosen.some(c => distance(c, pos) < minDistance)) continue;
+        chosen.push(pos);
+      }
+    }
+    chosen.forEach((pos, i) => {
+      // Two crossings on a level lead to different lineages
+      const first = rng.chance(0.5) ? 'A' : 'B';
+      const previous = i > 0 ? grid[chosen[i - 1].y][chosen[i - 1].x].storyBranch : null;
+      Object.assign(grid[pos.y][pos.x], {
+        type: 'intersection',
+        storyBranch: previous ? (previous === 'A' ? 'B' : 'A') : first
       });
     });
-
-    // Shuffle path tiles for random assignment
-    const shuffled = this.shuffleArray(pathTiles);
-
-    // Assign 6 puzzle tiles (or fewer if not enough path tiles)
-    const puzzleCount = Math.min(6, Math.floor(shuffled.length * 0.4));
-    for (let i = 0; i < puzzleCount; i++) {
-      const pos = shuffled[i];
-      grid[pos.y][pos.x].type = 'puzzle';
-      grid[pos.y][pos.x].puzzleId = this.randomPuzzleId();
-    }
-
-    // Assign 2 intersection tiles from real maze junctions only.
-    // Degree-1 dead ends and degree-2 corridors do not present a path choice.
-    const puzzleKeys = new Set(
-      shuffled.slice(0, puzzleCount).map(pos => this.positionKey(pos))
-    );
-    const availableIntersections = this.shuffleArray(
-      intersectionCandidates.filter(pos => !puzzleKeys.has(this.positionKey(pos)))
-    );
-    const intersectionCount = Math.min(2, availableIntersections.length);
-    for (let i = 0; i < intersectionCount; i++) {
-      const pos = availableIntersections[i];
-      grid[pos.y][pos.x].type = 'intersection';
-      grid[pos.y][pos.x].storyBranch = Math.random() > 0.5 ? 'A' : 'B';
-    }
   }
 
   /**
-   * Find shortest path from start to end using BFS
-   * @param {Array} grid - The maze grid
-   * @param {Object} start - Start position {x, y}
-   * @param {Object} end - End position {x, y}
-   * @returns {Array} Array of {x, y} positions representing shortest path
+   * One brazier always stands on the shortest way to the exit; the others
+   * prefer dead ends, so that exploring them pays off.
    */
-  static findShortestPath(grid, start, end) {
-    const queue = [{ pos: start, path: [start] }];
-    const visited = new Set();
-    visited.add(`${start.x},${start.y}`);
+  static placePuzzles(labyrinth, rng, puzzleCount) {
+    const { grid, start, end, width, height } = labyrinth;
+    const free = pos => !this.isEndpoint(labyrinth, pos) && grid[pos.y][pos.x].type === 'path';
+    const target = Math.min(puzzleCount, this.getPuzzleCapacity(width, height));
+    if (target <= 0) return;
 
+    const onPath = this.findShortestPath(grid, start, end).filter(free);
+    const chosen = onPath.length > 0 ? [rng.pick(onPath)] : [];
+    const rest = rng.shuffle(this.cells(labyrinth).filter(free));
+    const deadEnds = rest.filter(pos => this.degree(grid[pos.y][pos.x]) === 1);
+    for (const pos of [...deadEnds, ...rest]) {
+      if (chosen.length >= target) break;
+      if (!chosen.some(c => samePos(c, pos))) chosen.push(pos);
+    }
+    chosen.forEach(pos => {
+      Object.assign(grid[pos.y][pos.x], { type: 'puzzle', puzzleId: null, solved: false });
+    });
+  }
+
+  static getPuzzleCapacity(width, height) {
+    return Math.max(0, Math.floor((width * height - 2) * MAX_PUZZLE_RATIO));
+  }
+
+  /**
+   * Shortest route (BFS), including both ends; [] if unreachable.
+   * @param {Function} [allowed] - Optional filter for cells that may be used
+   */
+  static findShortestPath(grid, from, to, allowed = () => true) {
+    const cameFrom = new Map([[keyOf(from), null]]);
+    const queue = [from];
     while (queue.length > 0) {
-      const { pos, path } = queue.shift();
-
-      // Check if we reached the end
-      if (pos.x === end.x && pos.y === end.y) {
+      const pos = queue.shift();
+      if (samePos(pos, to)) {
+        const path = [];
+        for (let step = pos; step; step = cameFrom.get(keyOf(step))) path.unshift(step);
         return path;
       }
-
-      // Explore neighbors based on connections
-      const tile = grid[pos.y][pos.x];
-      const neighbors = [];
-
-      if (tile.connections.N && pos.y > 0) {
-        neighbors.push({ x: pos.x, y: pos.y - 1 });
-      }
-      if (tile.connections.S && pos.y < grid.length - 1) {
-        neighbors.push({ x: pos.x, y: pos.y + 1 });
-      }
-      if (tile.connections.E && pos.x < grid[0].length - 1) {
-        neighbors.push({ x: pos.x + 1, y: pos.y });
-      }
-      if (tile.connections.W && pos.x > 0) {
-        neighbors.push({ x: pos.x - 1, y: pos.y });
-      }
-
-      for (const next of neighbors) {
-        const key = `${next.x},${next.y}`;
-        if (!visited.has(key) && grid[next.y][next.x].type !== 'empty') {
-          visited.add(key);
-          queue.push({
-            pos: next,
-            path: [...path, next]
-          });
-        }
+      for (const { pos: next, dir } of this.neighbours(grid, pos)) {
+        if (!grid[pos.y][pos.x].connections[dir] || cameFrom.has(keyOf(next))) continue;
+        if (!samePos(next, to) && !allowed(next)) continue;
+        cameFrom.set(keyOf(next), pos);
+        queue.push(next);
       }
     }
-
-    // Should never happen with valid maze, but return empty array as fallback
-    console.warn('No path found from start to end - maze generation error');
     return [];
   }
 
-  /**
-   * Ensure at least one puzzle exists on the critical path
-   * @param {Array} grid - The maze grid
-   * @param {number} width - Grid width
-   * @param {number} height - Grid height
-   * @param {Object} start - Start position
-   * @param {Object} end - End position
-   */
-  static guaranteePuzzleOnPath(grid, width, height, start, end) {
-    // Find critical path using BFS
-    const criticalPath = this.findShortestPath(grid, start, end);
-
-    if (criticalPath.length === 0) {
-      console.warn('No path found from start to end - cannot guarantee puzzle');
-      return;
-    }
-
-    // Check if any non-endpoint tile on critical path is already a puzzle
-    const hasPuzzleOnPath = criticalPath.some(pos => {
-      const isEndpoint =
-        (pos.x === start.x && pos.y === start.y) ||
-        (pos.x === end.x && pos.y === end.y);
-
-      return !isEndpoint && grid[pos.y][pos.x].type === 'puzzle';
-    });
-
-    if (hasPuzzleOnPath) {
-      // Already have at least one puzzle on critical path
-      return;
-    }
-
-    // No puzzle on path - convert one random path tile on critical path to puzzle
-    // Exclude start and end tiles
-    const eligibleTiles = criticalPath.filter(pos =>
-      !(pos.x === start.x && pos.y === start.y) &&
-      !(pos.x === end.x && pos.y === end.y) &&
-      grid[pos.y][pos.x].type === 'path'
-    );
-
-    if (eligibleTiles.length === 0) {
-      console.warn('No eligible tiles on critical path to convert to puzzle');
-      return;
-    }
-
-    // Choose random tile from eligible tiles
-    const randomIndex = Math.floor(Math.random() * eligibleTiles.length);
-    const chosenTile = eligibleTiles[randomIndex];
-
-    // Convert to puzzle
-    grid[chosenTile.y][chosenTile.x].type = 'puzzle';
-    grid[chosenTile.y][chosenTile.x].puzzleId = this.randomPuzzleId();
+  static cells({ width, height }) {
+    return Array.from({ length: width * height }, (_, i) => ({
+      x: i % width,
+      y: Math.floor(i / width)
+    }));
   }
 
-  /**
-   * Get a stable key for a grid position
-   * @param {Object} pos - Tile position
-   * @returns {string} Position key
-   */
-  static positionKey(pos) {
-    return `${pos.x},${pos.y}`;
+  static neighbours(grid, pos) {
+    return Object.entries(DIRECTIONS)
+      .map(([dir, { dx, dy }]) => ({ dir, pos: { x: pos.x + dx, y: pos.y + dy } }))
+      .filter(({ pos: p }) => grid[p.y]?.[p.x] !== undefined);
   }
 
-  /**
-   * Count open paths from a tile
-   * @param {Object} tile - Grid tile
-   * @returns {number} Number of connected directions
-   */
-  static getConnectionCount(tile) {
+  static connect(grid, from, dir) {
+    const { dx, dy, opposite } = DIRECTIONS[dir];
+    grid[from.y][from.x].connections[dir] = true;
+    grid[from.y + dy][from.x + dx].connections[opposite] = true;
+  }
+
+  static degree(tile) {
     return Object.values(tile.connections).filter(Boolean).length;
   }
 
-  /**
-   * Whether a tile is a real decision point in the maze
-   * @param {Object} tile - Grid tile
-   * @returns {boolean} True if the tile branches into at least three paths
-   */
-  static isChoiceTile(tile) {
-    return this.getConnectionCount(tile) >= 3;
-  }
-
-  /**
-   * Generate a random puzzle ID from pool of 20 riddles
-   * @param {number} difficultyMult - Difficulty multiplier (default 1.0)
-   * @returns {string} Random puzzle ID
-   */
-  static randomPuzzleId(difficultyMult = 1.0) {
-    let pool = [];
-
-    if (difficultyMult < 0.8) {
-      // Easier: favor easy puzzles
-      pool = [
-        'riddle_1', 'riddle_2', 'riddle_7', 'riddle_8', 'riddle_9',
-        'riddle_10', 'riddle_11', 'riddle_3', 'riddle_4'
-      ];
-    } else if (difficultyMult > 1.2) {
-      // Harder: favor hard puzzles
-      pool = [
-        'riddle_5', 'riddle_6', 'riddle_16', 'riddle_18', 'riddle_19',
-        'riddle_20', 'riddle_12', 'riddle_13', 'riddle_14', 'riddle_15'
-      ];
-    } else {
-      // Normal: all puzzles
-      pool = [
-        'riddle_1', 'riddle_2', 'riddle_3', 'riddle_4', 'riddle_5',
-        'riddle_6', 'riddle_7', 'riddle_8', 'riddle_9', 'riddle_10',
-        'riddle_11', 'riddle_12', 'riddle_13', 'riddle_14', 'riddle_15',
-        'riddle_16', 'riddle_17', 'riddle_18', 'riddle_19', 'riddle_20'
-      ];
-    }
-
-    return pool[Math.floor(Math.random() * pool.length)];
-  }
-
-  /**
-   * Shuffle an array using Fisher-Yates algorithm
-   * @param {Array} array - Array to shuffle
-   * @returns {Array} Shuffled copy of array
-   */
-  static shuffleArray(array) {
-    const shuffled = [...array];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    return shuffled;
-  }
-
-  /**
-   * Get unvisited neighbors of a cell
-   */
-  static getUnvisitedNeighbors(pos, grid, width, height) {
-    const neighbors = [];
-    const directions = [
-      { x: 0, y: -1 }, // N
-      { x: 0, y: 1 },  // S
-      { x: 1, y: 0 },  // E
-      { x: -1, y: 0 }  // W
-    ];
-
-    directions.forEach(dir => {
-      const newX = pos.x + dir.x;
-      const newY = pos.y + dir.y;
-
-      if (newX >= 0 && newX < width && newY >= 0 && newY < height) {
-        if (!grid[newY][newX].visited) {
-          neighbors.push({ x: newX, y: newY });
-        }
-      }
-    });
-
-    return neighbors;
-  }
-
-  /**
-   * Connect two adjacent cells
-   */
-  static connect(grid, from, to) {
-    const dx = to.x - from.x;
-    const dy = to.y - from.y;
-
-    if (dx === 1) {
-      grid[from.y][from.x].connections.E = true;
-      grid[to.y][to.x].connections.W = true;
-    } else if (dx === -1) {
-      grid[from.y][from.x].connections.W = true;
-      grid[to.y][to.x].connections.E = true;
-    } else if (dy === 1) {
-      grid[from.y][from.x].connections.S = true;
-      grid[to.y][to.x].connections.N = true;
-    } else if (dy === -1) {
-      grid[from.y][from.x].connections.N = true;
-      grid[to.y][to.x].connections.S = true;
-    }
+  static isEndpoint({ start, end }, pos) {
+    return samePos(pos, start) || samePos(pos, end);
   }
 }
