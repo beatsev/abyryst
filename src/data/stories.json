@@ -4,29 +4,114 @@
       "name": "Hero's Quest",
       "cards": [
         {
-          "id": "a1",
-          "text": "Ancient runes glow on the entrance wall. A whisper echoes: 'Only the worthy may pass through these halls.'",
-          "triggerType": "start"
+          "id": "a_depth_1",
+          "triggerType": "start",
+          "level": 1,
+          "text": "Ancient runes glow on the entrance wall. A whisper echoes: 'Only the worthy may pass through these halls.'"
         },
         {
-          "id": "a2",
-          "text": "You discover a dusty scroll on the floor. It describes a legendary artifact hidden deep within the labyrinth, sought by heroes for centuries.",
-          "triggerType": "puzzle"
+          "id": "a_depth_2",
+          "triggerType": "start",
+          "level": 2,
+          "text": "The stairs close behind you. On the landing hangs a lamplighter's coat, dry and dusty, with your guild's mark on the sleeve."
         },
         {
-          "id": "a3",
-          "text": "Strange symbols align on the ancient stones before you. They seem to form a riddle, testing your wisdom and wit.",
-          "triggerType": "puzzle"
+          "id": "a_depth_3",
+          "triggerType": "start",
+          "level": 3,
+          "text": "Someone scratched a tally into the wall, one stroke for every depth above the Heart. The ninth stroke is unfinished."
         },
         {
-          "id": "a4",
-          "text": "Two paths diverge ahead. One bears the mark of the ancients, glowing with golden light. The other whispers of forgotten shadows and untold secrets.",
-          "triggerType": "intersection"
+          "id": "a_depth_4",
+          "triggerType": "start",
+          "level": 4,
+          "text": "The braziers here did not burn out. They were snuffed. There are thumbprints in the soot, and whoever left them was in no hurry."
         },
         {
-          "id": "a5",
-          "text": "A glimmering light reveals the final chamber ahead. The artifact awaits, and your heroic quest nears its triumphant end.",
-          "triggerType": "end"
+          "id": "a_depth_5",
+          "triggerType": "start",
+          "level": 5,
+          "text": "Roots have broken through the vault. They grow toward your torch. Down here even the trees remember the sun."
+        },
+        {
+          "id": "a_depth_6",
+          "triggerType": "start",
+          "level": 6,
+          "text": "In a niche lies the lamplighter's diary. 'Veyra did not build Abyryst to hide the First Flame,' it says. 'She built it to feed it.'"
+        },
+        {
+          "id": "a_depth_7",
+          "triggerType": "start",
+          "level": 7,
+          "text": "The air turns warm. A gate of black iron stands open, its lock melted from the inside."
+        },
+        {
+          "id": "a_depth_8",
+          "triggerType": "start",
+          "level": 8,
+          "text": "Every step rings like a struck bell. Far below, something answers, always one beat late."
+        },
+        {
+          "id": "a_depth_9",
+          "triggerType": "start",
+          "level": 9,
+          "text": "The last page of the diary: 'It is going out. If no one lights the way down, the dark will find the way up.'"
+        },
+        {
+          "id": "a_depth_10",
+          "triggerType": "start",
+          "level": 10,
+          "text": "The Heart of the Labyrinth. One ember lies in a bowl of stone, no bigger than a seed. It flares when you hold your breath."
+        },
+        {
+          "id": "a_puzzle_1",
+          "triggerType": "puzzle",
+          "text": "You discover a dusty scroll on the floor. It describes a legendary artifact hidden deep within the labyrinth, sought by heroes for centuries."
+        },
+        {
+          "id": "a_puzzle_2",
+          "triggerType": "puzzle",
+          "text": "Strange symbols align on the ancient stones before you. They seem to form a riddle, testing your wisdom and wit."
+        },
+        {
+          "id": "a_puzzle_3",
+          "triggerType": "puzzle",
+          "text": "The rune below the cold brazier is worn smooth by hands. Many have knelt here. Some of them stood up again."
+        },
+        {
+          "id": "a_puzzle_4",
+          "triggerType": "puzzle",
+          "text": "A voice in the stone, patient as water: 'Answer, and have light. Be silent, and keep your dark.'"
+        },
+        {
+          "id": "a_puzzle_5",
+          "triggerType": "puzzle",
+          "text": "Soot trickles from the bowl and settles on the floor. It settles into words."
+        },
+        {
+          "id": "a_cross_1",
+          "triggerType": "intersection",
+          "text": "Two paths diverge ahead. One bears the mark of the ancients, glowing with golden light. The other whispers of forgotten shadows and untold secrets."
+        },
+        {
+          "id": "a_cross_2",
+          "triggerType": "intersection",
+          "text": "Two arches, and a single flame between them. It leans toward whichever one you are not looking at."
+        },
+        {
+          "id": "a_cross_3",
+          "triggerType": "intersection",
+          "text": "The draught splits here. One breath smells of rain, the other of iron."
+        },
+        {
+          "id": "a_end",
+          "triggerType": "end",
+          "text": "A glimmering light reveals the final chamber ahead. The artifact awaits, and your heroic quest nears its triumphant end."
+        },
+        {
+          "id": "a_epilogue",
+          "triggerType": "epilogue",
+          "text": "You feed the ember your torch. Light runs through ten depths of stone, brazier to brazier, and far above, for the first time in a hundred years, the door of Abyryst opens from the inside."
         }
       ]
     },
@@ -34,29 +119,114 @@
       "name": "Villain's Plot",
       "cards": [
         {
-          "id": "b1",
-          "text": "Dark energy pulses through the walls. The air is thick with malice. Someone has been here before you, leaving a trail of corruption.",
-          "triggerType": "start"
+          "id": "b_depth_1",
+          "triggerType": "start",
+          "level": 1,
+          "text": "Dark energy pulses through the walls. The air is thick with malice. Someone has been here before you, leaving a trail of corruption."
         },
         {
-          "id": "b2",
-          "text": "Claw marks scar the ancient stones. You sense a trap has been laid for the unwary. Darkness watches from every shadow.",
-          "triggerType": "puzzle"
+          "id": "b_depth_2",
+          "triggerType": "start",
+          "level": 2,
+          "text": "Every brazier on this landing is cold, and the ash is still warm. You are a quarter of an hour behind someone who knows the way."
         },
         {
-          "id": "b3",
-          "text": "A sinister presence lingers here. The puzzle before you reeks of deception, designed to ensnare those who seek power.",
-          "triggerType": "puzzle"
+          "id": "b_depth_3",
+          "triggerType": "start",
+          "level": 3,
+          "text": "A mask hangs on a nail, exactly at the height of your face. It fits. You put it back. You are almost sure you put it back."
         },
         {
-          "id": "b4",
-          "text": "The path splits ominously. One way promises forbidden power and dominion. The other offers a chance at redemption, though the price may be steep.",
-          "triggerType": "intersection"
+          "id": "b_depth_4",
+          "triggerType": "start",
+          "level": 4,
+          "text": "Chalk marks point the way down. The handwriting is yours."
         },
         {
-          "id": "b5",
-          "text": "The final chamber looms, shrouded in shadow. Will you confront the darkness that dwells within, or become one with it?",
-          "triggerType": "end"
+          "id": "b_depth_5",
+          "triggerType": "start",
+          "level": 5,
+          "text": "Something pale has grown over the doors, soft as breath. It parts for you. It does not part for the light."
+        },
+        {
+          "id": "b_depth_6",
+          "triggerType": "start",
+          "level": 6,
+          "text": "A ledger lies open: names, depths, debts. 'Veyra, architect. Paid in full.' The line below is empty, and the ink is wet."
+        },
+        {
+          "id": "b_depth_7",
+          "triggerType": "start",
+          "level": 7,
+          "text": "The guards are long gone. It is the gate itself that bows."
+        },
+        {
+          "id": "b_depth_8",
+          "triggerType": "start",
+          "level": 8,
+          "text": "You no longer hear your own steps, only those of the one ahead. They have stopped. They are waiting."
+        },
+        {
+          "id": "b_depth_9",
+          "triggerType": "start",
+          "level": 9,
+          "text": "'I built it to starve the thing,' says the voice ahead, without turning round. 'Then I got hungry.'"
+        },
+        {
+          "id": "b_depth_10",
+          "triggerType": "start",
+          "level": 10,
+          "text": "The Heart of the Labyrinth. Veyra's shadow sits beside a dying ember. There is room for two. There is fuel for one."
+        },
+        {
+          "id": "b_puzzle_1",
+          "triggerType": "puzzle",
+          "text": "Claw marks scar the ancient stones. You sense a trap has been laid for the unwary. Darkness watches from every shadow."
+        },
+        {
+          "id": "b_puzzle_2",
+          "triggerType": "puzzle",
+          "text": "A sinister presence lingers here. The puzzle before you reeks of deception, designed to ensnare those who seek power."
+        },
+        {
+          "id": "b_puzzle_3",
+          "triggerType": "puzzle",
+          "text": "The brazier is not empty. The dark inside it turns over, like a sleeper, and asks you something."
+        },
+        {
+          "id": "b_puzzle_4",
+          "triggerType": "puzzle",
+          "text": "This question was written for someone else. You answer anyway. You have been doing that for a while."
+        },
+        {
+          "id": "b_puzzle_5",
+          "triggerType": "puzzle",
+          "text": "'Go on, light it,' says the dark, amused. 'I like to see who I am talking to.'"
+        },
+        {
+          "id": "b_cross_1",
+          "triggerType": "intersection",
+          "text": "The path splits ominously. One way promises forbidden power and dominion. The other offers a chance at redemption, though the price may be steep."
+        },
+        {
+          "id": "b_cross_2",
+          "triggerType": "intersection",
+          "text": "Two ways on. One of them was a wall when you last looked."
+        },
+        {
+          "id": "b_cross_3",
+          "triggerType": "intersection",
+          "text": "At one door the dark offers you its hand. At the other it offers you yours."
+        },
+        {
+          "id": "b_end",
+          "triggerType": "end",
+          "text": "The final chamber looms, shrouded in shadow. Will you confront the darkness that dwells within, or become one with it?"
+        },
+        {
+          "id": "b_epilogue",
+          "triggerType": "epilogue",
+          "text": "You close your hand around the ember and it goes quiet. Ten depths fall dark, one after the other, like doors. The labyrinth has a new architect. It already knows your name."
         }
       ]
     }
