@@ -1,56 +1,32 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="description" content="Abyryst - Procedurally generated labyrinth mystery game">
-    <meta name="theme-color" content="#070a12">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="mobile-web-app-capable" content="yes">
-    <link rel="manifest" href="/manifest.json">
-    <link rel="apple-touch-icon" href="/icon-192.png">
-    <title>Abyryst - Labyrinth Mystery</title>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual"
+    />
+    <title>Abyryst</title>
+    <meta
+      name="description"
+      content="Carry a torch down ten depths of a shifting labyrinth. Light the braziers, choose your story, find the Heart."
+    />
+    <meta name="theme-color" content="#070a12" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        html, body {
-            width: 100%;
-            height: 100%;
-        }
-        body {
-            background: radial-gradient(circle at 20% 15%, #132942 0, #070a12 42%, #02040a 100%);
-            overflow: hidden;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            touch-action: none;
-            overscroll-behavior: none;
-            -webkit-touch-callout: none;
-            -webkit-user-select: none;
-            user-select: none;
-        }
-        #game-container {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            width: 100vw;
-            height: 100dvh;
-            min-height: 100vh;
-        }
-        canvas {
-            display: block;
-            width: 100%;
-            height: 100%;
-        }
-        input, button {
-            font: inherit;
-        }
+      body {
+        background: #070a12;
+        color: #e9f3f0;
+      }
     </style>
-</head>
-<body>
-    <div id="game-container"></div>
+  </head>
+  <body>
+    <div id="game" aria-hidden="true"></div>
+    <div id="ui"></div>
+    <noscript>Abyryst needs JavaScript.</noscript>
     <script type="module" src="/src/main.js"></script>
-</body>
+  </body>
 </html>

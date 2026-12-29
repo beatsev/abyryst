@@ -1,196 +1,77 @@
-# Abyryst - Labyrinth Mystery
+# Abyryst
 
-A procedurally generated labyrinth mystery game built as a Progressive Web App (PWA) using Phaser 3 and Vite.
+Carry a torch down ten depths of a labyrinth that is different every time. Light the
+cold braziers, choose whose story you walk in, and find the Heart.
 
-## Overview
+**Play:** <https://beatsev.github.io/abyryst/> · installable, works offline, no account,
+no tracking.
 
-Abyryst is an infinite-replay puzzle adventure where players navigate procedurally generated 5×5 labyrinths, solve riddles, and uncover dual branching storylines. Built with modern web technologies for instant cross-platform deployment.
+## The game
 
-## Features
+- **Torchlight.** The board lies face down. Your torch turns over the tiles you can see,
+  throws real shadows and burns down with every step. It never dies, but it can grow
+  very small.
+- **Cold braziers.** Each asks for something. Solve it and it catches fire: it feeds your
+  torch, uncovers the map around it and marks the way to the next one. Light enough of
+  them and the gate to the next depth opens.
+- **Three kinds of puzzles.** 60 riddles, logic grids and fire channels. Grids and
+  channels are generated from the seed, always solvable, and never run out.
+- **Crossings.** Two cryptic offers with hidden effects. A crossing also decides whether
+  you go on as the hero or the villain; each lineage has its own story, light and ending.
+- **Ten depths**, four looks, three lives, grades from S to D, a chronicle with 40 story
+  fragments and 14 feats.
+- **Labyrinth of the day.** One depth, the same for everyone, with a result to share.
+- **Seeds.** `?seed=1732` replays a descent; the seed is shown in the pause menu.
 
-### ✅ Core Gameplay
-- **Procedurally Generated Labyrinths**: 5×5 mazes with unique layouts every playthrough
-- **20 Riddle Puzzles**: Varied difficulty levels (easy/medium/hard) with progressive hints
-- **Dual Story System**: Two narrative lineages (Hero's Quest / Villain's Plot)
-- **Story Branching**: Switch lineages at intersection tiles for replay value
-- **Scoring System**: Points for puzzles + bonus for unused hints
-- **Timer & Statistics**: Track completion time and score
+### Controls
 
-### 🎮 Controls
-- **Mobile-First**: Touch D-pad buttons (▲▼◄►) at bottom-center
-- **Swipe Gestures**: 50px minimum swipe distance for directional movement
-- **Keyboard Support**: Arrow keys for desktop users
-- **Sound Toggle**: Click 🔊/🔇 button in top-right to control audio
+| | Touch | Keyboard |
+|---|---|---|
+| Step / keep walking | tap / hold the pad | arrow keys or WASD |
+| Run to the next junction | swipe | – |
+| Walk to a tile | tap it | – |
+| Ask again | tap yourself | Space |
+| Map / pause | buttons at the top | M / Esc |
 
-### 🎨 Polish
-- **Progressive Web App**: Install on any device, offline-first caching
-- **Responsive Design**: Works on mobile, tablet, and desktop
-- **Persistent HUD**: Score, timer, and hint counter always visible
-- **Sound System**: Audio feedback ready (awaiting sound assets)
-- **Scene Management**: Smooth transitions with pause/resume
-
-## Tech Stack
-
-- **Frontend**: Phaser 3.90.0 (game engine) + Vite 7.3.0 (build tool)
-- **PWA**: vite-plugin-pwa 1.2.0 with Workbox
-- **Language**: JavaScript ES6+ modules (no framework)
-- **Architecture**: Scene-based state management, modular systems
-- **Deployment**: Ready for Vercel/Netlify/GitHub Pages
+Settings: sound, music, vibration, direction pad, shadows, reduced movement (also follows
+the system setting), and an everlasting torch for a calmer game. The descent is saved
+after every step.
 
 ## Development
 
-### Prerequisites
-
-- Node.js 18+ and npm
-
-### Installation
+Node 20.19+.
 
 ```bash
-# Install dependencies
 npm install
-
-# Run development server (local only)
-npm run dev
-
-# Run development server with network access (for mobile testing)
-npm run dev -- --host
-
-# Build for production
-npm run build
-
-# Preview production build
-npm run preview
+npm run setup          # fonts and dev tools, pinned (the build runs this too)
+npm run dev            # http://localhost:3000/abyryst/
+npm run dev -- --host  # test on a phone
+npm test               # rules, generators, data, saves
+npm run lint
+npm run format         # Prettier
+npm run build          # dist/
+npm run icons          # re-render the app icons from the game's own art
 ```
 
-### Project Structure
+Phaser 3.90, Vite 7, plain JavaScript modules. No framework, no backend, no image or
+sound files: graphics and audio are computed in the browser. App code is about 45 KB
+gzip; Phaser is a separate, long-cached chunk.
 
 ```
-abyryst/
-├── src/
-│   ├── scenes/          # Phaser scenes
-│   │   ├── MenuScene.js       # Title screen
-│   │   ├── GameScene.js       # Main gameplay
-│   │   ├── UIOverlay.js       # Persistent HUD
-│   │   ├── StoryScene.js      # Story card modal
-│   │   └── RiddlePuzzleScene.js # Puzzle interface
-│   ├── systems/         # Game systems
-│   │   ├── Generator.js       # Labyrinth generation
-│   │   ├── GameState.js       # State management
-│   │   ├── StoryManager.js    # Story progression
-│   │   ├── PuzzleManager.js   # Puzzle validation
-│   │   └── SoundManager.js    # Audio control
-│   ├── data/           # Game data
-│   │   ├── stories.json      # Story cards
-│   │   └── puzzles.json      # Riddle definitions
-│   ├── assets/         # Game assets
-│   │   └── sounds/           # Audio files (see README inside)
-│   └── main.js         # Phaser config and entry point
-├── docs/
-│   ├── PRD.md          # Product Requirements Document
-│   ├── TODO.md         # Task tracking
-│   ├── PROGRESS.md     # Development progress log
-│   └── CLAUDE.md       # AI assistant guidance
-├── public/             # Static assets
-├── index.html          # HTML entry point
-├── vite.config.js      # Vite + PWA configuration
-└── package.json
+src/
+├── main.js          start-up: checks the data, starts Phaser, UI and sound
+├── Game.js          flow: title → depth → braziers, crossings → next depth
+├── systems/         rules without Phaser or DOM, tested in Node
+├── scenes/          MenuScene (title wall) and GameScene (labyrinth)
+├── art/             palettes, board painter, sprites, light shader
+├── audio/           synthesized effects and generative music
+├── ui/              HTML interface: HUD, dialogs, puzzles, menus
+└── data/            levels, riddles, stories, crossings, puzzle themes, feats
+tests/               node:test suites
+docs/                PRD, PRD_VS_ACTUAL, TODO, PROGRESS, DEPLOYMENT
 ```
-
-## Gameplay
-
-### Getting Started
-1. **Start**: Click "Start Game" from the menu
-2. **Navigate**: Use touch D-pad, swipe gestures, or arrow keys
-3. **Explore**: Move through the 5×5 labyrinth from START to END
-
-### Game Elements
-- **Path Tiles**: Normal tiles you can traverse
-- **Puzzle Tiles** (yellow ?, 6 per game): Riddle challenges with hints
-- **Intersection Tiles** (pink ★, 2 per game): Story branch points (A ↔ B)
-- **START Tile**: Your starting position (0, 0)
-- **END Tile**: Win condition (4, 4)
-
-### Puzzle System
-- **20 Riddle Pool**: Each game randomly selects 6 riddles
-- **Progressive Hints**: 3 hints per riddle (global pool of 3 hints total)
-- **Scoring**: 100 base points + 20 per unused hint (max 160 per puzzle)
-- **Mobile Input**: HTML text field for native keyboard support
-
-### Story System
-- **5 Story Cards per Lineage**: Start, Puzzle×2, Intersection, End
-- **Lineage A (Hero's Quest)**: Heroic narrative path
-- **Lineage B (Villain's Plot)**: Villainous narrative path
-- **Story Flow**: Card appears → Continue → Action (puzzle/intersection/end)
-
-### Scoring
-- Each puzzle: 100 points (base)
-- Hint bonus: +20 per unused hint on that puzzle
-- Example: Solve all 6 puzzles without hints = 960 points
-
-## Current Status
-
-### ✅ Implemented (MVP Complete)
-- 5×5 procedural labyrinth generation (recursive backtracking)
-- Mobile-first touch controls + swipe gestures
-- 20 riddle puzzles with 3 difficulty levels
-- Dual narrative lineages with branching
-- Centralized game state management
-- Persistent HUD (score/timer/hints)
-- Sound system architecture (awaiting audio assets)
-- Sound toggle UI control
-- Win condition with final score/time
-- PWA configuration for offline play
-
-### 🚧 Future Enhancements
-- **Audio Assets**: Add 6 sound files (move, solve, error, hint, story, win)
-- **Additional Puzzle Types**: Logic grid, pattern match, code breaker, spatial
-- **More Story Cards**: Expand to 40 cards (20 per lineage)
-- **Difficulty Levels**: Easy (3×3), Medium (5×5), Hard (7×7)
-- **Multiplayer**: Turn-based co-op via WebSockets
-- **Leaderboards**: Score tracking and sharing
-- **Visual Polish**: Animations, particle effects, transitions
-
-## Replay Value
-
-- **38,760 riddle combinations** (20 choose 6)
-- **2 story lineages** with intersection switching
-- **Procedural mazes** with unique layouts
-- **Different difficulty distributions** each playthrough
-- **Speed-running potential** with timer tracking
-
-## Documentation
-
-- **[PRD](docs/PRD.md)**: Full Product Requirements Document with roadmap
-- **[TODO](docs/TODO.md)**: Detailed task list and sprint planning
-- **[PROGRESS](docs/PROGRESS.md)**: Development progress log and metrics
-- **[CLAUDE.md](CLAUDE.md)**: Guidance for AI assistants working on this codebase
 
 ## License
 
-ISC
-
-## Contributing
-
-This is currently a solo project in active development. The core game loop is complete and playable. Contributions welcome for:
-- Sound asset creation (see `src/assets/sounds/README.md`)
-- Additional riddle puzzles
-- Story card writing
-- Bug reports and testing
-
-## Development Notes
-
-- **Mobile Testing**: Use `npm run dev -- --host` and access via network IP
-- **PWA**: Configured for portrait orientation, standalone display mode
-- **Sound System**: Ready for audio files, no errors if missing
-- **Scene System**: All scenes use pause/resume for state preservation
-- **Generator**: Ensures solvable path from start to end using recursive backtracking
-
-## Quick Start
-
-```bash
-npm install
-npm run dev
-# Open http://localhost:5173 (or network URL for mobile)
-```
-
-Navigate the labyrinth, solve riddles, uncover the story!
+ISC. Fonts: Jersey 10 and Jersey 15, © The Soft Type Project Authors, SIL Open Font License 1.1
+(`public/OFL.txt`).
