@@ -1,8 +1,7 @@
 # Abyryst - Development Progress
 
 **Project Start:** 2026-01-01
-**Current Sprint:** Sprint 1 (Week 1)
-**Status:** 🟢 On Track
+**Current version:** 3.0
 
 ---
 
@@ -1116,5 +1115,30 @@ Multi-word riddle answers (e.g., "pencil lead") were not accepting space charact
 
 ---
 
-**Last Updated:** 2026-01-17
-**Next Update:** After next development session
+### 2026-12-27 - Version 3.0: The Torch
+
+**Not documented before:** procedural tiles (2026-01-12), mobile UI rework, validators and
+`ButtonUtils` (May 2026). An overhaul of November 2026 fixed the audit findings listed in
+`PRD_VS_ACTUAL.md` but was never pushed and was lost with its container; version 3.0
+contains its results in a new form.
+
+**Built:**
+- Torchlight: light, shadows and fog in a shader at art-pixel resolution; painted boards
+  with surface normals; four themes; the flickering title from January, now lit for real
+- Face-down tiles, braziers, sealed gates, marks that show the way, fuel for the torch
+- Fire channels as third puzzle type; 40 new riddles; two complete story arcs
+- HTML interface with keyboard and screen reader support; settings incl. reduced motion
+- Synthesized effects and generative music per lineage
+- Save after every step, daily labyrinth, chronicle, feats
+- `node:test` suites, ESLint, Prettier, checks before deployment
+
+**Decisions:**
+- Gates need lit braziers. That settles "puzzles can be skipped": single ones can,
+  all of them cannot, which is what the PRD asked for
+- Labyrinths are partly braided and braziers prefer dead ends, so exploring in the dark
+  offers choices and pays off
+- Fewer puzzles per depth (4 to 12 instead of 6 to 15): in the dark each one weighs more
+
+---
+
+**Last Updated:** 2026-12-27

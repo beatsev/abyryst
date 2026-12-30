@@ -1,8 +1,29 @@
 # Labyrinth Mystery: Product Requirements Document
 
-**Version:** 1.0
-**Last Updated:** 2026-01-01
-**Status:** Active Development
+**Version:** 2.0
+**Last Updated:** 2026-12-27 (section 0; sections 1-10 are the original vision of 2026-01-01)
+**Status:** Version 3.0 complete as a single-player game
+
+## 0. What was built, and why
+
+The original vision below is kept unchanged. Version 3.0 returns to its two strongest
+ideas, which earlier versions had not used: the torch from the first title screen, and
+"puzzle solution reveals the path".
+
+| PRD item | Version 3.0 |
+|----------|-------------|
+| Modular tiles, player token | The board lies face down; the torch turns tiles over |
+| "Puzzle solution reveals path" | Lit braziers uncover the map and mark the way |
+| "Players cannot skip all puzzles" | Every gate needs a number of lit braziers |
+| 5 puzzle types | 3: riddle, logic grid, fire channel (the "spatial" type). Pattern match and code breaker deferred |
+| Difficulty tiers with time limits | Ten depths with rising difficulty; no time limit, the torch is the pressure |
+| 50 story cards per lineage | 20 per lineage, one complete arc and ending each |
+| Themes (Fantasy/Ancient/Noir) | Four looks along the way down |
+| Achievements | 14 feats and a chronicle, stored locally |
+| Challenge friends | Seeds and a daily labyrinth with a shareable result, without a server |
+| Multiplayer, voice chat, leaderboards, backend | Deferred: a static offline game has no server to pay for, secure or moderate |
+| Monetization, DLC, analytics | Not planned |
+| Zustand, IndexedDB, Vercel | Not needed: plain classes, `localStorage`, GitHub Pages |
 
 ## 1. Problem Framing
 

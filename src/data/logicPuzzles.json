@@ -1,0 +1,88 @@
+{
+  "tiers": {
+    "easy": {
+      "size": 3,
+      "clueTypes": ["is", "isNot"],
+      "requirePositive": true
+    },
+    "medium": {
+      "size": 3,
+      "clueTypes": ["isNot"],
+      "requirePositive": false
+    },
+    "hard": {
+      "size": 4,
+      "clueTypes": ["isNot", "either"],
+      "requirePositive": false
+    }
+  },
+  "maxHints": 3,
+  "themes": [
+    {
+      "id": "relics",
+      "intro": "Wardens once guarded the labyrinth's relics. Who carried what?",
+      "people": ["Knight", "Mage", "Thief", "Monk"],
+      "items": ["Lantern", "Key", "Map", "Compass"],
+      "templates": {
+        "is": "The {person} carried the {item}.",
+        "isNot": "The {person} did not carry the {item}.",
+        "either": "The {person} carried the {item} or the {item2}."
+      }
+    },
+    {
+      "id": "doors",
+      "intro": "Every sealed door bears one sigil. Which door bears which?",
+      "people": ["North", "East", "South", "West"],
+      "items": ["Sun", "Moon", "Star", "Flame"],
+      "templates": {
+        "is": "The {person} door bears the {item}.",
+        "isNot": "The {person} door does not bear the {item}.",
+        "either": "The {person} door bears the {item} or the {item2}."
+      }
+    },
+    {
+      "id": "expedition",
+      "intro": "A lost expedition left its tools behind. Who owned which?",
+      "people": ["Ada", "Bram", "Cleo", "Dov"],
+      "items": ["Rope", "Torch", "Chalk", "Pick"],
+      "templates": {
+        "is": "{person} owned the {item}.",
+        "isNot": "{person} did not own the {item}.",
+        "either": "{person} owned the {item} or the {item2}."
+      }
+    },
+    {
+      "id": "statues",
+      "intro": "Each statue in the hall holds one offering. Which holds what?",
+      "people": ["Owl", "Wolf", "Snake", "Stag"],
+      "items": ["Coin", "Bell", "Plume", "Bone"],
+      "templates": {
+        "is": "The {person} holds the {item}.",
+        "isNot": "The {person} does not hold the {item}.",
+        "either": "The {person} holds the {item} or the {item2}."
+      }
+    },
+    {
+      "id": "cells",
+      "intro": "Four prisoners, four dreams, one sleepless guard. Who dreamt of what?",
+      "people": ["Baker", "Sailor", "Piper", "Smith"],
+      "items": ["Bread", "Storm", "Song", "Fire"],
+      "templates": {
+        "is": "The {person} dreamt of {item}.",
+        "isNot": "The {person} did not dream of {item}.",
+        "either": "The {person} dreamt of {item} or {item2}."
+      }
+    },
+    {
+      "id": "apprentices",
+      "intro": "Veyra's apprentices each built one part of Abyryst. Who built what?",
+      "people": ["Ilse", "Joran", "Kaya", "Lorn"],
+      "items": ["Arch", "Stair", "Gate", "Vault"],
+      "templates": {
+        "is": "{person} built the {item}.",
+        "isNot": "{person} did not build the {item}.",
+        "either": "{person} built the {item} or the {item2}."
+      }
+    }
+  ]
+}

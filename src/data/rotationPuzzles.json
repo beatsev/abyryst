@@ -1,0 +1,25 @@
+{
+  "tiers": {
+    "easy": {
+      "size": 3,
+      "targets": 1,
+      "slack": 8
+    },
+    "medium": {
+      "size": 4,
+      "targets": 1,
+      "slack": 10
+    },
+    "hard": {
+      "size": 4,
+      "targets": 2,
+      "slack": 8
+    }
+  },
+  "maxHints": 3,
+  "intros": [
+    "The flame waits on the left. Turn the stones until it finds its way across.",
+    "A channel for fire runs through this wall, broken by time. Turn the stones and mend it.",
+    "Cold oil, cold stone. Turn the channel pieces and let the light through."
+  ]
+}
