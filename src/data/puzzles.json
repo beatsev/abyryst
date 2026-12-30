@@ -1,224 +1,127 @@
 {
   "riddles": [
-    {
-      "id": "riddle_1",
-      "question": "I speak without a mouth and hear without ears. I have no body, but I come alive with wind. What am I?",
-      "answer": "echo",
-      "hints": [
-        "Think about sounds bouncing back",
-        "You might hear me in caves or canyons",
-        "I repeat what you say"
-      ],
-      "difficulty": "easy"
-    },
-    {
-      "id": "riddle_2",
-      "question": "The more you take, the more you leave behind. What am I?",
-      "answer": "footsteps",
-      "hints": [
-        "Think about walking",
-        "Everyone leaves these when they move",
-        "You can see them in sand or snow"
-      ],
-      "difficulty": "easy"
-    },
-    {
-      "id": "riddle_3",
-      "question": "I have cities, but no houses. I have mountains, but no trees. I have water, but no fish. What am I?",
-      "answer": "map",
-      "hints": [
-        "You use me for navigation",
-        "I'm a representation, not the real thing",
-        "I can fit in your pocket but show the whole world"
-      ],
-      "difficulty": "medium"
-    },
-    {
-      "id": "riddle_4",
-      "question": "What can run but never walks, has a mouth but never talks, has a head but never weeps, has a bed but never sleeps?",
-      "answer": "river",
-      "hints": [
-        "Think about flowing water",
-        "I move constantly in one direction",
-        "Fish swim in me"
-      ],
-      "difficulty": "medium"
-    },
-    {
-      "id": "riddle_5",
-      "question": "I am taken from a mine, and shut up in a wooden case, from which I am never released, and yet I am used by almost every person. What am I?",
-      "answer": "pencil lead",
-      "hints": [
-        "You use this for writing",
-        "It's made from graphite",
-        "It's surrounded by wood"
-      ],
-      "difficulty": "hard"
-    },
-    {
-      "id": "riddle_6",
-      "question": "Forward I am heavy, but backward I am not. What am I?",
-      "answer": "ton",
-      "hints": [
-        "Think about wordplay",
-        "Reverse the letters",
-        "It's a unit of weight"
-      ],
-      "difficulty": "hard"
-    },
-    {
-      "id": "riddle_7",
-      "question": "What has keys but no locks, space but no room, and you can enter but can't go inside?",
-      "answer": "keyboard",
-      "hints": [
-        "You're probably using one right now",
-        "It helps you type",
-        "Think about computers"
-      ],
-      "difficulty": "easy"
-    },
-    {
-      "id": "riddle_8",
-      "question": "I'm tall when I'm young, and I'm short when I'm old. What am I?",
-      "answer": "candle",
-      "hints": [
-        "I provide light",
-        "I get smaller as time passes",
-        "I burn from the top"
-      ],
-      "difficulty": "easy"
-    },
-    {
-      "id": "riddle_9",
-      "question": "What has a head and a tail but no body?",
-      "answer": "coin",
-      "hints": [
-        "You use me to buy things",
-        "I'm made of metal",
-        "I have two sides"
-      ],
-      "difficulty": "easy"
-    },
-    {
-      "id": "riddle_10",
-      "question": "What gets wetter the more it dries?",
-      "answer": "towel",
-      "hints": [
-        "You use me after a shower",
-        "I absorb water",
-        "I help you get dry"
-      ],
-      "difficulty": "easy"
-    },
-    {
-      "id": "riddle_11",
-      "question": "I have branches, but no fruit, trunk, or leaves. What am I?",
-      "answer": "bank",
-      "hints": [
-        "You keep money here",
-        "I have multiple locations",
-        "Think about financial institutions"
-      ],
-      "difficulty": "easy"
-    },
-    {
-      "id": "riddle_12",
-      "question": "What can travel around the world while staying in a corner?",
-      "answer": "stamp",
-      "hints": [
-        "You put me on mail",
-        "I'm small and sticky",
-        "I go in the top-right corner"
-      ],
-      "difficulty": "medium"
-    },
-    {
-      "id": "riddle_13",
-      "question": "I have a neck but no head, and I wear a cap. What am I?",
-      "answer": "bottle",
-      "hints": [
-        "I hold liquids",
-        "My cap screws on and off",
-        "You drink from me"
-      ],
-      "difficulty": "medium"
-    },
-    {
-      "id": "riddle_14",
-      "question": "What has many teeth but cannot bite?",
-      "answer": "comb",
-      "hints": [
-        "You use me for grooming",
-        "I help untangle hair",
-        "My teeth are evenly spaced"
-      ],
-      "difficulty": "medium"
-    },
-    {
-      "id": "riddle_15",
-      "question": "I'm light as a feather, yet the strongest person can't hold me for five minutes. What am I?",
-      "answer": "breath",
-      "hints": [
-        "Everyone does this constantly",
-        "You can't see me",
-        "You need me to live"
-      ],
-      "difficulty": "medium"
-    },
-    {
-      "id": "riddle_16",
-      "question": "What comes once in a minute, twice in a moment, but never in a thousand years?",
-      "answer": "m",
-      "hints": [
-        "This is about spelling",
-        "Look at the letters in each word",
-        "Count a specific letter"
-      ],
-      "difficulty": "hard"
-    },
-    {
-      "id": "riddle_17",
-      "question": "The more of this there is, the less you see. What is it?",
-      "answer": "darkness",
-      "hints": [
-        "It's the opposite of light",
-        "It makes it hard to see",
-        "It happens at night"
-      ],
-      "difficulty": "medium"
-    },
-    {
-      "id": "riddle_18",
-      "question": "What belongs to you, but other people use it more than you do?",
-      "answer": "name",
-      "hints": [
-        "You were given this at birth",
-        "People say it to get your attention",
-        "It identifies you"
-      ],
-      "difficulty": "hard"
-    },
-    {
-      "id": "riddle_19",
-      "question": "I have no life, but I can die. What am I?",
-      "answer": "battery",
-      "hints": [
-        "I power devices",
-        "I run out of energy",
-        "You need to charge or replace me"
-      ],
-      "difficulty": "hard"
-    },
-    {
-      "id": "riddle_20",
-      "question": "What has one eye but cannot see?",
-      "answer": "needle",
-      "hints": [
-        "You use me for sewing",
-        "Thread goes through me",
-        "I'm sharp and pointed"
-      ],
-      "difficulty": "hard"
-    }
+    { "id": "riddle_1", "difficulty": "easy", "question": "I speak without a mouth and hear without ears. I have no body, but I come alive with wind. What am I?", "answer": "echo", "aliases": ["echoes"], "hints": ["Think about sounds bouncing back", "You might hear me in caves or canyons", "I repeat what you say"] },
+    { "id": "riddle_2", "difficulty": "easy", "question": "The more you take, the more you leave behind. What am I?", "answer": "footsteps", "aliases": ["footstep", "footprints", "footprint", "steps"], "hints": ["Think about walking", "Everyone leaves these when they move", "You can see them in sand or snow"] },
+    { "id": "riddle_3", "difficulty": "medium", "question": "I have cities, but no houses. I have mountains, but no trees. I have water, but no fish. What am I?", "answer": "map", "aliases": ["maps", "atlas", "globe"], "hints": ["You use me for navigation", "I'm a representation, not the real thing", "I can fit in your pocket but show the whole world"] },
+    { "id": "riddle_4", "difficulty": "medium", "question": "What can run but never walks, has a mouth but never talks, has a head but never weeps, has a bed but never sleeps?", "answer": "river", "aliases": ["rivers", "stream"], "hints": ["Think about flowing water", "I move constantly in one direction", "Fish swim in me"] },
+    { "id": "riddle_5", "difficulty": "hard", "question": "I am taken from a mine, and shut up in a wooden case, from which I am never released, and yet I am used by almost every person. What am I?", "answer": "pencil lead", "aliases": ["lead", "graphite", "pencil"], "hints": ["You use this for writing", "It's a soft, dark form of carbon", "It's surrounded by wood"] },
+    { "id": "riddle_6", "difficulty": "hard", "question": "Forward I am heavy, but backward I am not. What am I?", "answer": "ton", "aliases": [], "hints": ["Think about wordplay", "Reverse the letters", "It's a unit of weight"] },
+    { "id": "riddle_7", "difficulty": "easy", "question": "What has keys but no locks, space but no room, and you can enter but can't go inside?", "answer": "keyboard", "aliases": ["computer keyboard"], "hints": ["You're probably using one right now", "It helps you type", "Think about computers"] },
+    { "id": "riddle_8", "difficulty": "easy", "question": "I'm tall when I'm young, and I'm short when I'm old. What am I?", "answer": "candle", "aliases": ["candles"], "hints": ["I provide light", "I get smaller as time passes", "I burn from the top"] },
+    { "id": "riddle_9", "difficulty": "easy", "question": "What has a head and a tail but no body?", "answer": "coin", "aliases": ["coins", "penny"], "hints": ["You use me to buy things", "I'm made of metal", "I have two sides"] },
+    { "id": "riddle_10", "difficulty": "easy", "question": "What gets wetter the more it dries?", "answer": "towel", "aliases": ["towels"], "hints": ["You use me after a shower", "I absorb water", "I help you get dry"] },
+    { "id": "riddle_11", "difficulty": "easy", "question": "I have branches, but no fruit, trunk, or leaves. What am I?", "answer": "bank", "aliases": ["banks"], "hints": ["You keep money here", "I have multiple locations", "Think about financial institutions"] },
+    { "id": "riddle_12", "difficulty": "medium", "question": "What can travel around the world while staying in a corner?", "answer": "stamp", "aliases": ["stamps", "postage stamp"], "hints": ["You put me on mail", "I'm small and sticky", "I go in the top-right corner"] },
+    { "id": "riddle_13", "difficulty": "medium", "question": "I have a neck but no head, and I wear a cap. What am I?", "answer": "bottle", "aliases": ["bottles"], "hints": ["I hold liquids", "My cap screws on and off", "You drink from me"] },
+    { "id": "riddle_14", "difficulty": "medium", "question": "What has many teeth but cannot bite?", "answer": "comb", "aliases": ["combs", "hair comb"], "hints": ["You use me for grooming", "I help untangle hair", "My teeth are evenly spaced"] },
+    { "id": "riddle_15", "difficulty": "medium", "question": "I'm light as a feather, yet the strongest person can't hold me for five minutes. What am I?", "answer": "breath", "aliases": ["your breath"], "hints": ["Everyone does this constantly", "You can't see me", "You need me to live"] },
+    { "id": "riddle_16", "difficulty": "hard", "question": "What comes once in a minute, twice in a moment, but never in a thousand years?", "answer": "m", "aliases": [], "hints": ["This is about spelling", "Look at the letters in each word", "Count a specific letter"] },
+    { "id": "riddle_17", "difficulty": "medium", "question": "The more of this there is, the less you see. What is it?", "answer": "darkness", "aliases": ["dark", "fog"], "hints": ["It's the opposite of light", "It makes it hard to see", "It happens at night"] },
+    { "id": "riddle_18", "difficulty": "hard", "question": "What belongs to you, but other people use it more than you do?", "answer": "name", "aliases": ["your name", "my name"], "hints": ["You were given this at birth", "People say it to get your attention", "It identifies you"] },
+    { "id": "riddle_19", "difficulty": "hard", "question": "I have no life, but I can die. What am I?", "answer": "battery", "aliases": ["batteries"], "hints": ["I power devices", "I run out of energy", "You need to charge or replace me"] },
+    { "id": "riddle_20", "difficulty": "hard", "question": "What has one eye but cannot see?", "answer": "needle", "aliases": ["needles", "sewing needle"], "hints": ["You use me for sewing", "Thread goes through me", "I'm sharp and pointed"] },
+
+    { "id": "riddle_21", "difficulty": "easy", "question": "I have a face and two hands, but I cannot smile or clap. What am I?", "answer": "clock", "aliases": ["watch", "wristwatch"], "hints": ["My hands never stop moving", "I often hang on a wall", "I tell you the time"] },
+    { "id": "riddle_22", "difficulty": "easy", "question": "What has to be broken before you can use it?", "answer": "egg", "aliases": ["eggs"], "hints": ["You find me in the kitchen", "My shell is thin", "A hen laid me"] },
+    { "id": "riddle_23", "difficulty": "easy", "question": "What goes up every year but never comes down?", "answer": "age", "aliases": ["your age", "my age"], "hints": ["It is a number", "Everyone has one", "It changes on your birthday"] },
+    { "id": "riddle_24", "difficulty": "easy", "question": "What is full of holes but still holds water?", "answer": "sponge", "aliases": ["sponges"], "hints": ["I am soft", "Squeeze me", "You wash dishes with me"] },
+    { "id": "riddle_25", "difficulty": "easy", "question": "I have four legs but never walk. Dinner is served on me, but I never eat. What am I?", "answer": "table", "aliases": ["dining table", "dinner table"], "hints": ["I am a piece of furniture", "Chairs keep me company", "You put plates on me"] },
+    { "id": "riddle_26", "difficulty": "easy", "question": "I have a spine but no bones, and leaves but no branches. What am I?", "answer": "book", "aliases": ["books"], "hints": ["I tell stories without a voice", "I stand on a shelf", "You read me"] },
+    { "id": "riddle_27", "difficulty": "easy", "question": "I fall from the sky without a sound and cover the world in white. What am I?", "answer": "snow", "aliases": ["snowflakes", "snowflake"], "hints": ["I am cold", "I only visit in winter", "You can build a man out of me"] },
+    { "id": "riddle_28", "difficulty": "easy", "question": "I follow you all day in the sun, but leave you alone in the dark. What am I?", "answer": "shadow", "aliases": ["your shadow", "my shadow", "shadows"], "hints": ["I copy every move you make", "I am longest in the evening", "I appear when you block the light"] },
+    { "id": "riddle_29", "difficulty": "easy", "question": "What can you catch but never throw?", "answer": "cold", "aliases": ["flu", "disease", "illness", "virus"], "hints": ["You don't want to catch it", "It makes you sneeze", "Stay in bed and drink tea"] },
+    { "id": "riddle_30", "difficulty": "easy", "question": "What goes up when the rain comes down?", "answer": "umbrella", "aliases": ["umbrellas"], "hints": ["You hold it in your hand", "It keeps you dry", "It folds up when the sun returns"] },
+    { "id": "riddle_31", "difficulty": "easy", "question": "I have a thumb and four fingers, but I am not alive. What am I?", "answer": "glove", "aliases": ["gloves"], "hints": ["I am a piece of clothing", "I come in pairs", "I keep your hands warm"] },
+    { "id": "riddle_32", "difficulty": "easy", "question": "Look into my face and you will only see your own. What am I?", "answer": "mirror", "aliases": ["mirrors", "looking glass"], "hints": ["I hang in most bathrooms", "I swap left and right", "I am made of glass"] },
+    { "id": "riddle_33", "difficulty": "easy", "question": "I wear a red comb but never use it, and I wake the farm without a clock. What am I?", "answer": "rooster", "aliases": ["cock", "cockerel"], "hints": ["I am a bird", "I crow at sunrise", "My wife lays eggs"] },
+    { "id": "riddle_34", "difficulty": "easy", "question": "I have two wheels and two pedals, but no engine. What am I?", "answer": "bicycle", "aliases": ["bike", "bicycles", "push bike"], "hints": ["Your legs make me go", "I fall over when I stand still", "I have handlebars and a bell"] },
+    { "id": "riddle_35", "difficulty": "easy", "question": "I spin my own trap from silk, then wait in the middle of it. What am I?", "answer": "spider", "aliases": ["spiders"], "hints": ["I am small", "I have eight legs", "Flies should avoid me"] },
+    { "id": "riddle_36", "difficulty": "easy", "question": "I carry my house on my back and leave a silver trail behind me. What am I?", "answer": "snail", "aliases": ["snails"], "hints": ["I am never in a hurry", "I come out after the rain", "Gardeners do not like me"] },
+    { "id": "riddle_37", "difficulty": "easy", "question": "I am made of water, but if you leave me in water I disappear. What am I?", "answer": "ice", "aliases": ["ice cube", "ice cubes"], "hints": ["I am very cold", "I am hard but I can melt", "I float in your drink"] },
+    { "id": "riddle_38", "difficulty": "easy", "question": "I am a bridge of seven colors that nobody can cross. What am I?", "answer": "rainbow", "aliases": ["rainbows"], "hints": ["Look up to find me", "I need sun and rain together", "They say gold waits at my end"] },
+    { "id": "riddle_39", "difficulty": "easy", "question": "I am small enough for your pocket, but without me you cannot enter your own home. What am I?", "answer": "key", "aliases": ["keys", "house key", "door key"], "hints": ["I am made of metal", "You turn me", "I fit only one lock"] },
+    { "id": "riddle_40", "difficulty": "easy", "question": "I hang in a tower, and I sing whenever my tongue strikes my side. What am I?", "answer": "bell", "aliases": ["bells", "church bell"], "hints": ["I am made of metal", "You can hear me across the village", "I ring"] },
+    { "id": "riddle_41", "difficulty": "easy", "question": "I rise every morning without an alarm, and nobody can stare at me for long. What am I?", "answer": "sun", "aliases": [], "hints": ["I am very far away", "I keep you warm", "I set in the west"] },
+    { "id": "riddle_42", "difficulty": "easy", "question": "I fly high without wings, but someone below always holds my string. What am I?", "answer": "kite", "aliases": ["kites"], "hints": ["I am a toy", "I need a windy day", "I am made of paper or cloth"] },
+    { "id": "riddle_43", "difficulty": "easy", "question": "I have a tongue but cannot talk, and I go wherever you walk. What am I?", "answer": "shoe", "aliases": ["shoes", "boot", "boots", "sneaker", "sneakers"], "hints": ["I have a twin", "I have a sole", "You tie my laces"] },
+    { "id": "riddle_44", "difficulty": "easy", "question": "I lean against the wall and help you climb, though I never climb myself. What am I?", "answer": "ladder", "aliases": ["ladders", "stepladder"], "hints": ["Firefighters use me", "I have rungs", "Walking under me is said to bring bad luck"] },
+    { "id": "riddle_45", "difficulty": "easy", "question": "I stand in the field all day with my arms stretched out, and my only job is to frighten birds. What am I?", "answer": "scarecrow", "aliases": ["scarecrows"], "hints": ["I wear old clothes", "I am stuffed with straw", "I protect the corn"] },
+
+    { "id": "riddle_46", "difficulty": "medium", "question": "I fly without wings and cry without eyes. Wherever I go, a shadow follows. What am I?", "answer": "cloud", "aliases": ["clouds", "rain cloud"], "hints": ["Look up", "I can be white or grey", "My tears are rain"] },
+    { "id": "riddle_47", "difficulty": "medium", "question": "I am not alive, but I grow. I have no lungs, but I need air. Water kills me. What am I?", "answer": "fire", "aliases": ["flame", "flames"], "hints": ["I am hot", "I eat wood", "I give light and smoke"] },
+    { "id": "riddle_48", "difficulty": "medium", "question": "If you have me, you want to share me. Once you share me, you no longer have me. What am I?", "answer": "secret", "aliases": ["secrets"], "hints": ["I am made of words", "I am often whispered", "Can you keep me?"] },
+    { "id": "riddle_49", "difficulty": "medium", "question": "I am given but never wrapped, and I can be broken without being touched. What am I?", "answer": "promise", "aliases": ["promises", "word", "your word", "oath", "vow"], "hints": ["I am made of words", "Good friends keep me", "I am about something you will do"] },
+    { "id": "riddle_50", "difficulty": "medium", "question": "Say my name and I am gone. What am I?", "answer": "silence", "aliases": ["quiet"], "hints": ["I am the absence of something", "Libraries are full of me", "Any noise ends me"] },
+    { "id": "riddle_51", "difficulty": "medium", "question": "The more you take away from me, the bigger I become. What am I?", "answer": "hole", "aliases": ["holes", "pit", "ditch"], "hints": ["I am empty", "You make me with a shovel", "Don't fall in"] },
+    { "id": "riddle_52", "difficulty": "medium", "question": "I run through towns and over hills, yet I never move. What am I?", "answer": "road", "aliases": ["roads", "street", "highway", "path"], "hints": ["I am long and flat", "People use me to travel", "Cars drive on me"] },
+    { "id": "riddle_53", "difficulty": "medium", "question": "I go up and I go down, but I always stay in the same place. What am I?", "answer": "stairs", "aliases": ["stair", "staircase", "stairway", "steps"], "hints": ["You find me in buildings", "You use me with your feet", "I am an alternative to the elevator"] },
+    { "id": "riddle_54", "difficulty": "medium", "question": "Which ancient invention lets you look right through a wall?", "answer": "window", "aliases": ["windows"], "hints": ["Every house has several", "It lets in the light", "It is usually made of glass"] },
+    { "id": "riddle_55", "difficulty": "medium", "question": "Take off my skin. I will not cry, but you will. What am I?", "answer": "onion", "aliases": ["onions"], "hints": ["I grow in the ground", "I have many layers", "I am found in many soups"] },
+    { "id": "riddle_56", "difficulty": "medium", "question": "I have thirteen hearts, but no lungs and no stomach. What am I?", "answer": "deck of cards", "aliases": ["cards", "playing cards", "pack of cards", "card deck", "deck", "deck of playing cards"], "hints": ["I am used for games", "I have kings and queens", "I also have thirteen spades"] },
+    { "id": "riddle_57", "difficulty": "medium", "question": "My castles have no doors, my horses never eat, and my king falls without a drop of blood. What am I?", "answer": "chess", "aliases": ["chess game", "game of chess", "chess board", "chessboard", "chess set"], "hints": ["I am a contest for two", "I am played on 64 squares", "I end with checkmate"] },
+    { "id": "riddle_58", "difficulty": "medium", "question": "I am thrown out when I am needed and taken in when I am not. What am I?", "answer": "anchor", "aliases": ["anchors"], "hints": ["I am very heavy", "Sailors rely on me", "I keep a ship in place"] },
+    { "id": "riddle_59", "difficulty": "medium", "question": "Sailors fear me, though I am only water. What you see of me is the smallest part. What am I?", "answer": "iceberg", "aliases": ["icebergs"], "hints": ["I float", "I live in cold seas", "I sank the Titanic"] },
+    { "id": "riddle_60", "difficulty": "medium", "question": "Which room has no doors, no windows and no walls?", "answer": "mushroom", "aliases": ["mushrooms"], "hints": ["This one is wordplay", "It grows in the forest", "It wears a cap"] },
+    { "id": "riddle_61", "difficulty": "medium", "question": "You throw away my outside, cook my inside, eat my outside and throw away my inside. What am I?", "answer": "corn", "aliases": ["corn on the cob", "corn cob", "corncob", "maize", "ear of corn"], "hints": ["I grow taller than you", "I am yellow", "I can turn into popcorn"] },
+    { "id": "riddle_62", "difficulty": "medium", "question": "I whistle without lips and push without hands, and nobody has ever seen me. What am I?", "answer": "wind", "aliases": ["breeze", "air"], "hints": ["I make the trees dance", "I fill sails", "I am air on the move"] },
+    { "id": "riddle_63", "difficulty": "medium", "question": "I am a mountain with a mouth. I sleep for centuries, and I spit when I wake. What am I?", "answer": "volcano", "aliases": ["volcanoes", "volcanos"], "hints": ["I am hot inside", "I buried Pompeii", "I erupt"] },
+    { "id": "riddle_64", "difficulty": "medium", "question": "I dress for the summer and stand naked all winter. What am I?", "answer": "tree", "aliases": ["trees"], "hints": ["I am alive", "I count my years in rings", "I drop my leaves in autumn"] },
+    { "id": "riddle_65", "difficulty": "medium", "question": "Some nights I am full, though I never eat, and some nights I vanish entirely. What am I?", "answer": "moon", "aliases": [], "hints": ["I borrow my light", "I pull the oceans", "People have walked on me"] },
+    { "id": "riddle_66", "difficulty": "medium", "question": "We come out at night without being called, and are lost by day without being stolen. What are we?", "answer": "stars", "aliases": ["star"], "hints": ["There are more of us than you can count", "We twinkle", "Together we form constellations"] },
+    { "id": "riddle_67", "difficulty": "medium", "question": "I stop time for a single moment and keep it for years. Nobody in me ever gets older. What am I?", "answer": "photograph", "aliases": ["photo", "picture", "photos", "photographs", "snapshot"], "hints": ["I am made with light", "People smile for me", "You need a camera to make me"] },
+    { "id": "riddle_68", "difficulty": "medium", "question": "I fall all day long and never get hurt, and I roar without a throat. What am I?", "answer": "waterfall", "aliases": ["waterfalls"], "hints": ["I start at the edge of a cliff", "I am always wet", "Niagara is a famous one"] },
+    { "id": "riddle_69", "difficulty": "medium", "question": "I stand on the shore and blink all night, so that strangers do not come too close. What am I?", "answer": "lighthouse", "aliases": ["lighthouses"], "hints": ["I am a tall building", "Ships look for me", "I warn of rocks"] },
+    { "id": "riddle_70", "difficulty": "medium", "question": "I show travelers the way, yet I only ever point in one direction. What am I?", "answer": "compass", "aliases": ["compasses"], "hints": ["I fit in your hand", "I obey a magnet", "I love the north"] },
+    { "id": "riddle_71", "difficulty": "medium", "question": "I have a narrow waist and a belly full of sand. Turn me over and I start again. What am I?", "answer": "hourglass", "aliases": ["sand timer", "sandglass", "egg timer", "sand clock"], "hints": ["I am made of glass", "I measure something", "I was used before clocks"] },
+    { "id": "riddle_72", "difficulty": "medium", "question": "I have two rows of teeth. When they bite together, your jacket stays shut. What am I?", "answer": "zipper", "aliases": ["zip", "zippers", "zips"], "hints": ["You pull me up and down", "I replaced buttons", "I sometimes get stuck"] },
+    { "id": "riddle_73", "difficulty": "medium", "question": "I have a neck, a body and six strings, and I sing when you pluck me. What am I?", "answer": "guitar", "aliases": ["guitars", "acoustic guitar", "electric guitar"], "hints": ["I am an instrument", "I am common around campfires", "Rock bands need me"] },
+    { "id": "riddle_74", "difficulty": "medium", "question": "Hit me on the head and I will hold things together for you. What am I?", "answer": "nail", "aliases": ["nails"], "hints": ["I am made of metal", "I am thin and pointed", "My enemy is the hammer"] },
+    { "id": "riddle_75", "difficulty": "medium", "question": "Thousands of stories live under my roof, but everyone inside must whisper. What am I?", "answer": "library", "aliases": ["libraries"], "hints": ["I am a building", "You can borrow from me", "Return everything on time"] },
+    { "id": "riddle_76", "difficulty": "medium", "question": "You see me only with your eyes closed and usually forget me when they open. What am I?", "answer": "dream", "aliases": ["dreams"], "hints": ["I visit at night", "I can be sweet or strange", "My evil twin is the nightmare"] },
+    { "id": "riddle_77", "difficulty": "medium", "question": "What begins with E, ends with E, and usually contains just one letter?", "answer": "envelope", "aliases": ["envelopes"], "hints": ["Read the word \"letter\" differently", "It is made of paper", "You lick it and mail it"] },
+    { "id": "riddle_78", "difficulty": "medium", "question": "What begins with T, ends with T, and has T inside?", "answer": "teapot", "aliases": [], "hints": ["Say the letter T out loud", "It has a spout", "It is used with hot water"] },
+    { "id": "riddle_79", "difficulty": "medium", "question": "Put a vehicle in front of a house animal, and you can walk all over me. What am I?", "answer": "carpet", "aliases": ["carpets"], "hints": ["This one is wordplay", "Join two three-letter words", "I lie on the floor"] },
+    { "id": "riddle_80", "difficulty": "medium", "question": "I am black when I am clean and white when I am dirty. What am I?", "answer": "blackboard", "aliases": ["chalkboard", "black board"], "hints": ["I hang on a wall", "Students look at me all day", "Teachers write on me with chalk"] },
+    { "id": "riddle_81", "difficulty": "medium", "question": "I am black when you buy me, red when you use me and grey when you throw me away. What am I?", "answer": "charcoal", "aliases": ["coal", "coals"], "hints": ["I am made from wood", "I get very hot", "You need me for a barbecue"] },
+    { "id": "riddle_82", "difficulty": "medium", "question": "I sit on a bridge all day but never cross the river. What am I?", "answer": "glasses", "aliases": ["spectacles", "eyeglasses", "pair of glasses", "sunglasses"], "hints": ["The bridge is part of your face", "I have two lenses", "I make the world sharper"] },
+    { "id": "riddle_83", "difficulty": "medium", "question": "I sleep upside down, fly with my hands and see with my ears. What am I?", "answer": "bat", "aliases": ["bats"], "hints": ["I am a mammal", "I hunt at night", "Dracula turns into me"] },
+    { "id": "riddle_84", "difficulty": "medium", "question": "I spent my youth crawling, slept in a case I made myself, and woke up with wings. What am I?", "answer": "butterfly", "aliases": ["butterflies", "moth"], "hints": ["I am an insect", "I visit flowers", "I was once a caterpillar"] },
+
+    { "id": "riddle_85", "difficulty": "hard", "question": "I heal wounds and wear down mountains. You can spend me, waste me or kill me, but never buy me. What am I?", "answer": "time", "aliases": [], "hints": ["Everyone gets the same amount of me each day", "I only move forward", "Clocks measure me"] },
+    { "id": "riddle_86", "difficulty": "hard", "question": "I am always on my way, but I never arrive. What am I?", "answer": "tomorrow", "aliases": [], "hints": ["I am not a person or a vehicle", "Lazy people love me", "When I get here, I have a different name"] },
+    { "id": "riddle_87", "difficulty": "hard", "question": "The poor have me, the rich need me, and if you eat me you will die. What am I?", "answer": "nothing", "aliases": [], "hints": ["Read each part literally", "I weigh zero", "I am the opposite of everything"] },
+    { "id": "riddle_88", "difficulty": "hard", "question": "Which five-letter word becomes shorter when you add two letters to it?", "answer": "short", "aliases": [], "hints": ["Read the question again, slowly", "The two letters are E and R", "It is the opposite of long"] },
+    { "id": "riddle_89", "difficulty": "hard", "question": "Which word is spelled incorrectly in every dictionary?", "answer": "incorrectly", "aliases": [], "hints": ["There is no mistake in any dictionary", "Take the question literally", "The word is already on your screen"] },
+    { "id": "riddle_90", "difficulty": "hard", "question": "I am the beginning of eternity, the end of time and space, and the start of every end. What am I?", "answer": "e", "aliases": [], "hints": ["This is about spelling", "Look at the first and last letters", "I am the most common one in English"] },
+    { "id": "riddle_91", "difficulty": "hard", "question": "I am always in front of you, but you can never see me. What am I?", "answer": "future", "aliases": ["your future"], "hints": ["I am not a thing you can touch", "Fortune tellers claim to know me", "The past is my opposite"] },
+    { "id": "riddle_92", "difficulty": "hard", "question": "The one who makes me does not need me. The one who buys me does not use me. The one who uses me does not know it. What am I?", "answer": "coffin", "aliases": ["casket", "coffins"], "hints": ["I am made of wood", "I am used only once", "Vampires sleep in me"] },
+    { "id": "riddle_93", "difficulty": "hard", "question": "I am yours alone, and you leave me on everything you touch. What am I?", "answer": "fingerprint", "aliases": ["fingerprints", "your fingerprint", "your fingerprints"], "hints": ["No two people share me", "I am made of tiny lines", "Detectives look for me"] },
+    { "id": "riddle_94", "difficulty": "hard", "question": "I can be made but not held, fade without being washed, and return without being called. What am I?", "answer": "memory", "aliases": ["memories"], "hints": ["I live in your head", "A smell can wake me", "I am about the past"] },
+    { "id": "riddle_95", "difficulty": "hard", "question": "My father is bright and hungry. The moment he is born, I climb to the sky and never come back. What am I?", "answer": "smoke", "aliases": ["smoke from a fire"], "hints": ["I am grey", "I make your eyes water", "Where I am, there is fire"] },
+    { "id": "riddle_96", "difficulty": "hard", "question": "I grow with my roots at the top, only in winter, and the sun is my end. What am I?", "answer": "icicle", "aliases": ["icicles"], "hints": ["I hang from rooftops", "I am sharp and clear", "I am frozen water"] },
+    { "id": "riddle_97", "difficulty": "hard", "question": "Twice a day I come and twice a day I leave, because the moon commands me. What am I?", "answer": "tide", "aliases": ["tides", "high tide", "ocean tide"], "hints": ["I visit every beach", "I can wash away your sandcastle", "I can be high or low"] },
+    { "id": "riddle_98", "difficulty": "hard", "question": "Walk toward me your whole life and you will never come any closer. What am I?", "answer": "horizon", "aliases": [], "hints": ["You see me best at sea", "I am a line that is not really there", "Earth and sky meet at me"] },
+    { "id": "riddle_99", "difficulty": "hard", "question": "I have held you every moment of your life, though I have no arms. Only astronauts seem to escape me. What am I?", "answer": "gravity", "aliases": [], "hints": ["I am a force", "I keep the planets in line", "Newton's apple knew me"] },
+    { "id": "riddle_100", "difficulty": "hard", "question": "I take years to build, seconds to break and forever to repair. What am I?", "answer": "trust", "aliases": [], "hints": ["I exist between people", "Liars lose me", "Friendship needs me"] },
+    { "id": "riddle_101", "difficulty": "hard", "question": "The more of me you have, the less you own. What am I?", "answer": "debt", "aliases": ["debts"], "hints": ["I grow even when you do nothing", "Interest feeds me", "You owe me to a bank"] },
+    { "id": "riddle_102", "difficulty": "hard", "question": "What can fill an entire room without taking up any space?", "answer": "light", "aliases": ["sunlight"], "hints": ["Nothing is faster", "A switch can end it", "It chases the dark away"] },
+    { "id": "riddle_103", "difficulty": "hard", "question": "I eat iron without teeth. Water and air are my parents. What am I?", "answer": "rust", "aliases": ["corrosion"], "hints": ["I work very slowly", "I am reddish brown", "Paint keeps me away"] },
+    { "id": "riddle_104", "difficulty": "hard", "question": "I come from the sea, but if I return to it I vanish. What am I?", "answer": "salt", "aliases": ["sea salt"], "hints": ["I am white", "I was once worth as much as gold", "Pepper is my partner"] },
+    { "id": "riddle_105", "difficulty": "hard", "question": "Twenty-six siblings stand in a line, and together they can say everything. What are they?", "answer": "alphabet", "aliases": ["letters", "letters of the alphabet"], "hints": ["Children learn them with a song", "Five of them are special", "The line goes from A to Z"] },
+    { "id": "riddle_106", "difficulty": "hard", "question": "Where does Friday come before Thursday?", "answer": "dictionary", "aliases": ["in a dictionary", "in the dictionary", "dictionaries"], "hints": ["Forget the calendar", "Think about the order of letters", "It is a book of words"] },
+    { "id": "riddle_107", "difficulty": "hard", "question": "I am an odd number. Take away one letter and I become even. What am I?", "answer": "seven", "aliases": ["7"], "hints": ["Write the number as a word", "I have five letters", "Remove the S"] },
+    { "id": "riddle_108", "difficulty": "hard", "question": "I am a number. Lay me on my side and I become endless. What am I?", "answer": "eight", "aliases": ["8"], "hints": ["Think about how I look", "I am made of two loops", "On my side, I am the infinity sign"] },
+    { "id": "riddle_109", "difficulty": "hard", "question": "I am a time of day that reads the same forward and backward. What am I?", "answer": "noon", "aliases": [], "hints": ["I have four letters", "The sun is high", "I am twelve o'clock"] },
+    { "id": "riddle_110", "difficulty": "hard", "question": "Take away my last four letters and I still sound exactly the same. What am I?", "answer": "queue", "aliases": [], "hints": ["I have five letters in total", "What remains is a Q", "British people are said to love standing in me"] },
+    { "id": "riddle_111", "difficulty": "hard", "question": "My name is written backward on my face, so that those ahead of me can read it. What am I?", "answer": "ambulance", "aliases": ["ambulances"], "hints": ["The readers use a mirror", "I am always in a hurry", "I bring people to the hospital"] },
+    { "id": "riddle_112", "difficulty": "hard", "question": "My job title has three pairs of double letters in a row. What am I?", "answer": "bookkeeper", "aliases": ["book keeper", "bookkeeping"], "hints": ["I work with numbers", "The pairs are OO, KK and EE", "I keep a company's accounts"] },
+    { "id": "riddle_113", "difficulty": "hard", "question": "I began as an irritation in a dark, wet house without a door. Now I am worn at weddings. What am I?", "answer": "pearl", "aliases": ["pearls"], "hints": ["I am round and white", "Divers search for me", "I grew inside an oyster"] },
+    { "id": "riddle_114", "difficulty": "hard", "question": "I am a cousin of coal, and only my own kind can scratch me. What am I?", "answer": "diamond", "aliases": ["diamonds"], "hints": ["Pressure made me", "I am very expensive", "I sparkle on engagement rings"] },
+    { "id": "riddle_115", "difficulty": "hard", "question": "I died long before the first human was born, and since then I have turned to stone. What am I?", "answer": "fossil", "aliases": ["fossils", "dinosaur", "dinosaur bone", "dinosaur fossil"], "hints": ["You have to dig for me", "I am kept in museums", "I may once have been a dinosaur"] },
+    { "id": "riddle_116", "difficulty": "hard", "question": "My brother and I are born together, but you always see him before you hear me. What am I?", "answer": "thunder", "aliases": [], "hints": ["I am loud", "Dogs hide from me", "My brother is lightning"] },
+    { "id": "riddle_117", "difficulty": "hard", "question": "I was once tomorrow, then I was today. Now you can never return to me. What am I?", "answer": "yesterday", "aliases": ["past"], "hints": ["I am a day", "I keep changing, but I am always over", "The Beatles sang about me"] },
+    { "id": "riddle_118", "difficulty": "hard", "question": "I started working before you were born and have never taken a break. I beat, but I hurt nobody. What am I?", "answer": "heart", "aliases": ["your heart", "my heart", "heartbeat"], "hints": ["I am a muscle", "I speed up when you run", "I am the symbol of love"] },
+    { "id": "riddle_119", "difficulty": "hard", "question": "I have many ways inside me but only one way out, and right now you are standing in me. What am I?", "answer": "labyrinth", "aliases": ["maze"], "hints": ["Look around you", "The Minotaur lived in one", "I am full of walls and dead ends"] },
+    { "id": "riddle_120", "difficulty": "hard", "question": "I speak without a sound, only to you, and I am loudest when you have done something wrong. What am I?", "answer": "conscience", "aliases": ["your conscience", "my conscience", "guilt"], "hints": ["I live inside your head", "I know right from wrong", "Pinocchio had a cricket for this"] }
   ]
 }
